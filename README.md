@@ -15,11 +15,11 @@ docker compose up --build -d
 ```
 Open: `http://localhost:3000`
 
-### 2. Development Mode with Hot Reload (Port 5173)
+### 2. Development Mode with Hot Reload (Port 6001)
 ```powershell
 docker compose --profile dev up --build
 ```
-Open: `http://localhost:5173`
+Open: `http://localhost:6001`
 
 ### 3. Check Container Status & Health
 ```powershell
