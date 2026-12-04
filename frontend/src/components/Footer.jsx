@@ -1,48 +1,56 @@
 import React from 'react';
 import { LogOut } from 'lucide-react';
-import { HOTEL_INFO } from '../data/mockHotelData';
+import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
+import { HOTEL_INFO } from '@/data/mockHotelData';
 
 export default function Footer({ onNavigateTab, onLogout }) {
   return (
-    <footer className="mt-auto border-t border-slate-200 bg-white">
-      <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 text-xs text-slate-500 sm:px-6 lg:px-8">
+    <footer className="mt-auto border-t bg-card">
+      <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 text-xs text-muted-foreground sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-semibold text-slate-700">{HOTEL_INFO.name}</span>
-          <span className="text-slate-300">•</span>
+          <span className="font-semibold text-foreground">
+            {HOTEL_INFO.name}
+          </span>
+          <span>•</span>
           <span>© 2026 All rights reserved</span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4">
-          <button
-            type="button"
+        <div className="flex flex-wrap items-center gap-1">
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => onNavigateTab('dashboard')}
-            className="font-medium text-slate-500 transition-colors hover:text-slate-900"
+            className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
           >
             Dashboard
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => onNavigateTab('rooms')}
-            className="font-medium text-slate-500 transition-colors hover:text-slate-900"
+            className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
           >
             Rooms List
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => onNavigateTab('bookings')}
-            className="font-medium text-slate-500 transition-colors hover:text-slate-900"
+            className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
           >
             Bookings
-          </button>
-          <span className="text-slate-300">|</span>
-          <button
-            type="button"
+          </Button>
+          <Separator orientation="vertical" className="mx-1 h-4" />
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={onLogout}
-            className="inline-flex items-center gap-1 font-semibold text-rose-600 transition-colors hover:text-rose-700"
+            className="h-7 gap-1 px-2 text-xs font-semibold text-destructive hover:bg-destructive/10 hover:text-destructive"
           >
-            <LogOut className="h-3.5 w-3.5" />
+            <LogOut className="size-3.5" />
             <span>Log Out</span>
-          </button>
+          </Button>
         </div>
       </div>
     </footer>

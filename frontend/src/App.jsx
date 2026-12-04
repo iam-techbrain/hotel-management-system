@@ -1,31 +1,48 @@
-import React, { useState, useMemo } from 'react';
-import { CheckCircle2, X } from 'lucide-react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { toast } from 'sonner';
 import {
   INITIAL_ROOMS,
   INITIAL_BOOKINGS,
   INITIAL_HALL_BOOKINGS,
-} from './data/mockHotelData';
-import Sidebar from './components/Sidebar';
-import Header from './components/Header';
-import DashboardOverview from './components/DashboardOverview';
-import RoomGrid from './components/RoomGrid';
-import RoomDetailDrawer from './components/RoomDetailDrawer';
-import BookingsTable from './components/BookingsTable';
-import AnalyticsReports from './components/AnalyticsReports';
-import NewBookingModal from './components/NewBookingModal';
-import RoomInvoiceModal from './components/RoomInvoiceModal';
-import Footer from './components/Footer';
-import LoginScreen from './components/LoginScreen';
+} from '@/data/mockHotelData';
+import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
+import AppSidebar from '@/components/Sidebar';
+import Header from '@/components/Header';
+import DashboardOverview from '@/components/DashboardOverview';
+import RoomGrid from '@/components/RoomGrid';
+import RoomDetailDrawer from '@/components/RoomDetailDrawer';
+import BookingsTable from '@/components/BookingsTable';
+import AnalyticsReports from '@/components/AnalyticsReports';
+import NewBookingModal from '@/components/NewBookingModal';
+import RoomInvoiceModal from '@/components/RoomInvoiceModal';
+import Footer from '@/components/Footer';
+import LoginScreen from '@/components/LoginScreen';
+import {
+  ProfileDialog,
+  SettingsDialog,
+} from '@/components/UserAccountDialogs';
 
 export default function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(true);
   const [currentUser, setCurrentUser] = useState({
-    name: 'Front Desk Manager',
+    name: 'John Carter',
+    role: 'Front Desk Manager',
+    shift: 'Morning A',
     staffId: 'FD-MANAGER',
+    email: 'john.carter@deltadream.in',
+    phone: '+91 98450 00112',
   });
+  const [pmsSettings, setPmsSettings] = useState({
+    autoOtaSync: true,
+    defaultGst: true,
+    notifications: true,
+    checkoutTime: '11:00 AM',
+  });
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('dashboard');
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [dateFilter, setDateFilter] = useState('today');
+  const [isInitialLoading, setIsInitialLoading] = useState(true);
 
   const [rooms, setRooms] = useState(INITIAL_ROOMS);
   const [bookings, setBookings] = useState(INITIAL_BOOKINGS);
@@ -34,16 +51,14 @@ export default function App() {
   const [selectedRoomNumber, setSelectedRoomNumber] = useState(null);
   const [isNewBookingOpen, setIsNewBookingOpen] = useState(false);
   const [bookingModalMode, setBookingModalMode] = useState('room');
-  const [preselectedRoomForBooking, setPreselectedRoomForBooking] = useState('');
+  const [preselectedRoomForBooking, setPreselectedRoomForBooking] =
+    useState('');
   const [invoiceBookingId, setInvoiceBookingId] = useState(null);
-  const [toastMessage, setToastMessage] = useState(null);
 
-  const showToast = (msg) => {
-    setToastMessage(msg);
-    setTimeout(() => {
-      setToastMessage((current) => (current === msg ? null : current));
-    }, 3800);
-  };
+  useEffect(() => {
+    const timer = setTimeout(() => setIsInitialLoading(false), 300);
+    return () => clearTimeout(timer);
+  }, []);
 
   const availableRooms = useMemo(
     () => rooms.filter((r) => r.status === 'Available'),
@@ -108,7 +123,7 @@ export default function App() {
           : r
       )
     );
-    showToast(
+    toast.success(
       `Checked in ${target.guestName} to Room ${target.roomNumber}. OTA inventory updated.`
     );
   };
@@ -135,7 +150,7 @@ export default function App() {
           : r
       )
     );
-    showToast(
+    toast.success(
       `Room ${target.roomNumber} checked out (${target.guestName}) & marked for Cleaning.`
     );
   };
@@ -160,7 +175,7 @@ export default function App() {
           : r
       )
     );
-    showToast(
+    toast.info(
       `Booking #${target.id} cancelled. Room ${target.roomNumber} released.`
     );
   };
@@ -177,7 +192,7 @@ export default function App() {
           : r
       )
     );
-    showToast(
+    toast.success(
       `Room ${roomNumber} is now Available and synced across all OTA channels.`
     );
   };
@@ -195,7 +210,7 @@ export default function App() {
       )
     );
     setSelectedRoomNumber(null);
-    showToast(`Room ${roomNumber} moved to Cleaning / Maintenance.`);
+    toast.info(`Room ${roomNumber} moved to Cleaning / Maintenance.`);
   };
 
   const handleTogglePaymentStatus = (bookingId) => {
@@ -204,7 +219,7 @@ export default function App() {
         b.id === bookingId ? { ...b, paymentStatus: 'Paid' } : b
       )
     );
-    showToast(`Payment settled for booking #${bookingId}.`);
+    toast.success(`Payment settled for booking #${bookingId}.`);
   };
 
   const handleCreateWalkInBooking = (payload) => {
@@ -222,10 +237,14 @@ export default function App() {
       checkOut: payload.checkOut,
       nights: payload.nights,
       guestsCount: payload.guestsCount,
+      guestDetails: payload.guestDetails || [],
+      baseAmount: payload.baseAmount || payload.amount,
+      concession: payload.concession || 0,
       amount: payload.amount,
       paymentStatus: payload.paymentStatus,
       status: 'Checked-In',
-      notes: payload.notes || `Created via Front Desk (${payload.sourceLabel})`,
+      notes:
+        payload.notes || `Created via Front Desk (${payload.sourceLabel})`,
     };
 
     setBookings((prev) => [newBooking, ...prev]);
@@ -241,7 +260,7 @@ export default function App() {
       )
     );
     setPreselectedRoomForBooking('');
-    showToast(
+    toast.success(
       `Walk-in confirmed! Room ${payload.roomNumber} is now Occupied by ${payload.guestName}.`
     );
   };
@@ -254,7 +273,7 @@ export default function App() {
       status: 'Confirmed',
     };
     setHallBookings((prev) => [newEvent, ...prev]);
-    showToast(
+    toast.success(
       `Banquet Hall booked for "${payload.eventName}" (${payload.eventType})!`
     );
   };
@@ -276,14 +295,25 @@ export default function App() {
     setSelectedRoomNumber(null);
     setIsNewBookingOpen(false);
     setInvoiceBookingId(null);
-    setIsMobileMenuOpen(false);
+    setIsProfileOpen(false);
+    setIsSettingsOpen(false);
     setIsAuthenticated(false);
   };
 
   const handleLogin = (user) => {
     setCurrentUser(user);
     setIsAuthenticated(true);
-    showToast(`Signed in as ${user.name}`);
+    toast.success(`Signed in as ${user.name}`);
+  };
+
+  const handleSaveProfile = (updatedUser) => {
+    setCurrentUser(updatedUser);
+    toast.success(`Profile updated for ${updatedUser.name}`);
+  };
+
+  const handleSaveSettings = (updatedSettings) => {
+    setPmsSettings(updatedSettings);
+    toast.success('PMS settings saved');
   };
 
   if (!isAuthenticated) {
@@ -291,21 +321,21 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <Sidebar
+    <SidebarProvider defaultOpen={true}>
+      <AppSidebar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
-        isMobileOpen={isMobileMenuOpen}
-        onCloseMobile={() => setIsMobileMenuOpen(false)}
         availableRoomsCount={availableRooms.length}
         activeBookingsCount={activeBookingsCount}
         currentUser={currentUser}
+        onOpenProfile={() => setIsProfileOpen(true)}
+        onOpenSettings={() => setIsSettingsOpen(true)}
         onLogout={handleLogout}
       />
 
-      <div className="flex min-h-screen flex-col lg:pl-64">
+      <SidebarInset className="min-h-svh min-w-0">
         <Header
-          onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
+          activeTab={activeTab}
           dateFilter={dateFilter}
           onChangeDateFilter={setDateFilter}
           onOpenNewBooking={() => {
@@ -316,12 +346,13 @@ export default function App() {
           onLogout={handleLogout}
         />
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
           {activeTab === 'dashboard' && (
             <DashboardOverview
               rooms={rooms}
               bookings={bookings}
               dateFilter={dateFilter}
+              isLoading={isInitialLoading}
               onCheckIn={handleCheckIn}
               onCheckOut={handleCheckOut}
               onNavigateTab={setActiveTab}
@@ -357,12 +388,12 @@ export default function App() {
           {activeTab === 'analytics' && (
             <AnalyticsReports rooms={rooms} bookings={bookings} />
           )}
-        </main>
+        </div>
 
         <Footer onNavigateTab={setActiveTab} onLogout={handleLogout} />
-      </div>
+      </SidebarInset>
 
-      {/* Room Detail Slide-over Drawer */}
+      {/* Room Detail Slide-over Sheet */}
       <RoomDetailDrawer
         room={selectedRoom}
         booking={selectedRoomBooking}
@@ -379,15 +410,16 @@ export default function App() {
         }}
       />
 
-      {/* Room Tax Invoice / Bill Modal */}
+      {/* Room Tax Invoice / Bill Dialog */}
       <RoomInvoiceModal
         booking={invoiceBooking}
         room={invoiceRoom}
+        defaultGst={pmsSettings.defaultGst}
         onClose={() => setInvoiceBookingId(null)}
         onMarkPaid={handleTogglePaymentStatus}
       />
 
-      {/* New Walk-in & Hall Booking Modal */}
+      {/* New Walk-in & Hall Booking Dialog */}
       <NewBookingModal
         isOpen={isNewBookingOpen}
         onClose={() => {
@@ -401,21 +433,20 @@ export default function App() {
         onCreateHallBooking={handleCreateHallBooking}
       />
 
-      {/* Live Notification Toast */}
-      {toastMessage && (
-        <div className="fixed bottom-5 right-5 z-50 flex max-w-md items-center gap-3 rounded-xl border border-slate-800 bg-slate-900 px-4 py-3 text-xs font-medium text-white shadow-xl">
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
-          <span className="flex-1">{toastMessage}</span>
-          <button
-            type="button"
-            onClick={() => setToastMessage(null)}
-            className="text-slate-400 hover:text-white"
-            aria-label="Dismiss notification"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-      )}
-    </div>
+      {/* Staff Profile & PMS Settings Dialogs */}
+      <ProfileDialog
+        open={isProfileOpen}
+        onOpenChange={setIsProfileOpen}
+        user={currentUser}
+        onSaveProfile={handleSaveProfile}
+      />
+
+      <SettingsDialog
+        open={isSettingsOpen}
+        onOpenChange={setIsSettingsOpen}
+        settings={pmsSettings}
+        onSaveSettings={handleSaveSettings}
+      />
+    </SidebarProvider>
   );
 }

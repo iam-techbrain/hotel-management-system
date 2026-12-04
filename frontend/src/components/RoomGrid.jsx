@@ -16,13 +16,24 @@ import {
   Tv,
   Lock,
 } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import {
   BANQUET_HALL,
   TODAY_ISO,
   formatINR,
   formatShortDate,
-} from '../data/mockHotelData';
-import { ChannelBadge, PaymentStatusBadge } from './ChannelBadge';
+} from '@/data/mockHotelData';
+import { ChannelBadge, PaymentStatusBadge } from '@/components/ChannelBadge';
 
 const FLOOR_FILTERS = [
   { id: 'All', label: 'All' },
@@ -44,24 +55,27 @@ const STATUS_FILTERS = [
 
 const STATUS_CARD_STYLES = {
   Available: {
-    card: 'border-emerald-300 bg-white hover:border-emerald-500 hover:shadow-md',
-    badge: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    card: 'border-emerald-300/80 hover:border-emerald-500 dark:border-emerald-500/35 dark:hover:border-emerald-400',
+    badge:
+      'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-950/50 dark:text-emerald-300',
     accentBar: 'bg-emerald-500',
   },
   Occupied: {
-    card: 'border-rose-200 bg-rose-50/25 hover:border-rose-400 hover:shadow-md',
-    badge: 'bg-rose-50 text-rose-700 border-rose-200',
+    card: 'border-rose-200 bg-rose-50/20 hover:border-rose-400 dark:border-rose-500/30 dark:bg-rose-950/15 dark:hover:border-rose-400',
+    badge:
+      'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-500/30 dark:bg-rose-950/50 dark:text-rose-300',
     accentBar: 'bg-rose-500',
   },
   Reserved: {
-    card: 'border-amber-200 bg-amber-50/25 hover:border-amber-400 hover:shadow-md',
-    badge: 'bg-amber-50 text-amber-800 border-amber-200',
+    card: 'border-amber-200 bg-amber-50/20 hover:border-amber-400 dark:border-amber-500/30 dark:bg-amber-950/15 dark:hover:border-amber-400',
+    badge:
+      'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-500/30 dark:bg-amber-950/50 dark:text-amber-300',
     accentBar: 'bg-amber-500',
   },
   'Cleaning/Maintenance': {
-    card: 'border-slate-300 bg-slate-50/80 hover:border-slate-400 hover:shadow-md',
-    badge: 'bg-slate-200/80 text-slate-700 border-slate-300',
-    accentBar: 'bg-slate-400',
+    card: 'border-border bg-muted/40 hover:border-muted-foreground/50',
+    badge: 'border-border bg-muted text-muted-foreground',
+    accentBar: 'bg-muted-foreground',
   },
 };
 
@@ -131,240 +145,258 @@ export default function RoomGrid({
       {/* Header & Status Summary Pills */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-lg font-bold text-slate-900">
-            Rooms List
-          </h2>
-          <p className="text-xs text-slate-500">
+          <h2 className="text-lg font-bold tracking-tight">Rooms List</h2>
+          <p className="text-xs text-muted-foreground">
             Room inventory &amp; 1st floor banquet hall
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
-            <span className="h-2 w-2 rounded-full bg-emerald-500" />
+          <Badge
+            variant="outline"
+            className="gap-1.5 rounded-full border-emerald-200 bg-emerald-50 px-3 py-1 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-950/50 dark:text-emerald-300"
+          >
+            <span className="size-2 rounded-full bg-emerald-500" />
             Available ({statusCounts.Available})
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-700">
-            <span className="h-2 w-2 rounded-full bg-rose-500" />
+          </Badge>
+          <Badge
+            variant="outline"
+            className="gap-1.5 rounded-full border-rose-200 bg-rose-50 px-3 py-1 text-rose-700 dark:border-rose-500/30 dark:bg-rose-950/50 dark:text-rose-300"
+          >
+            <span className="size-2 rounded-full bg-rose-500" />
             Occupied ({statusCounts.Occupied})
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800">
-            <span className="h-2 w-2 rounded-full bg-amber-500" />
+          </Badge>
+          <Badge
+            variant="outline"
+            className="gap-1.5 rounded-full border-amber-200 bg-amber-50 px-3 py-1 text-amber-800 dark:border-amber-500/30 dark:bg-amber-950/50 dark:text-amber-300"
+          >
+            <span className="size-2 rounded-full bg-amber-500" />
             Reserved ({statusCounts.Reserved})
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">
-            <span className="h-2 w-2 rounded-full bg-slate-500" />
+          </Badge>
+          <Badge
+            variant="outline"
+            className="gap-1.5 rounded-full bg-muted px-3 py-1 text-muted-foreground"
+          >
+            <span className="size-2 rounded-full bg-muted-foreground" />
             Cleaning ({statusCounts['Cleaning/Maintenance']})
-          </span>
+          </Badge>
         </div>
       </div>
 
       {/* Filter Bar */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-        <div className="flex flex-wrap items-center gap-4">
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-600">
-            <Filter className="h-4 w-4 text-slate-400" />
+      <Card className="py-3.5">
+        <CardContent className="flex flex-wrap items-center gap-4 px-4">
+          <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+            <Filter className="size-4" />
             <span>Filters:</span>
           </div>
 
           {/* Floor Filter */}
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 text-xs font-medium text-slate-500">
+            <span className="mr-1 text-xs font-medium text-muted-foreground">
               Floor:
             </span>
-            {FLOOR_FILTERS.map((floor) => (
-              <button
-                key={floor.id}
-                type="button"
-                onClick={() => setFloorFilter(floor.id)}
-                className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
-                  floorFilter === floor.id
-                    ? floor.id === '1st Floor'
-                      ? 'bg-indigo-600 text-white'
-                      : 'bg-slate-900 text-white'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                {floor.label}
-              </button>
-            ))}
+            {FLOOR_FILTERS.map((floor) => {
+              const active = floorFilter === floor.id;
+              return (
+                <Button
+                  key={floor.id}
+                  size="xs"
+                  variant={active ? 'default' : 'secondary'}
+                  onClick={() => setFloorFilter(floor.id)}
+                  className="h-7 px-2.5 text-xs"
+                >
+                  {floor.label}
+                </Button>
+              );
+            })}
           </div>
 
           {showRooms && (
             <>
-              <div className="hidden h-5 w-px bg-slate-200 sm:block" />
+              <Separator
+                orientation="vertical"
+                className="hidden h-5 sm:block"
+              />
 
               {/* Room Type Filter */}
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="mr-1 text-xs font-medium text-slate-500">
+                <span className="mr-1 text-xs font-medium text-muted-foreground">
                   Type:
                 </span>
                 {TYPE_FILTERS.map((type) => (
-                  <button
+                  <Button
                     key={type}
-                    type="button"
+                    size="xs"
+                    variant={typeFilter === type ? 'default' : 'secondary'}
                     onClick={() => setTypeFilter(type)}
-                    className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
-                      typeFilter === type
-                        ? 'bg-indigo-600 text-white'
-                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                    }`}
+                    className="h-7 px-2.5 text-xs"
                   >
                     {type}
-                  </button>
+                  </Button>
                 ))}
               </div>
 
-              <div className="hidden h-5 w-px bg-slate-200 sm:block" />
+              <Separator
+                orientation="vertical"
+                className="hidden h-5 sm:block"
+              />
 
               {/* Status Filter Select */}
               <div className="flex items-center gap-2">
-                <label
-                  htmlFor="room-status-select"
-                  className="text-xs font-medium text-slate-500"
-                >
+                <span className="text-xs font-medium text-muted-foreground">
                   Status:
-                </label>
-                <select
-                  id="room-status-select"
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                  className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:border-indigo-500 focus:outline-none"
-                >
-                  {STATUS_FILTERS.map((st) => (
-                    <option key={st} value={st}>
-                      {st} ({statusCounts[st]})
-                    </option>
-                  ))}
-                </select>
+                </span>
+                <Select value={statusFilter} onValueChange={setStatusFilter}>
+                  <SelectTrigger size="sm" className="h-8 w-44 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {STATUS_FILTERS.map((st) => (
+                      <SelectItem key={st} value={st} className="text-xs">
+                        {st} ({statusCounts[st]})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
             </>
           )}
-        </div>
-      </div>
+        </CardContent>
+      </Card>
 
       {/* 1st Floor — Celebration Hall */}
       {showHall && (
-        <section className="overflow-hidden rounded-2xl border border-indigo-200 bg-white shadow-xs">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-indigo-100 bg-indigo-50/40 px-5 py-3.5">
+        <Card className="gap-0 overflow-hidden border-primary/25 py-0">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4 border-b bg-primary/5 px-5 py-3.5">
             <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-xs">
-                <PartyPopper className="h-4.5 w-4.5" />
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
+                <PartyPopper className="size-4" />
               </div>
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-sm font-bold text-slate-900">
+                  <CardTitle className="text-sm">
                     1st Floor — Celebration Hall
-                  </h3>
+                  </CardTitle>
                   {todaysHallEvent ? (
-                    <span className="rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700">
+                    <Badge
+                      variant="outline"
+                      className="rounded-full border-rose-200 bg-rose-50 text-[11px] text-rose-700 dark:border-rose-500/30 dark:bg-rose-950/50 dark:text-rose-300"
+                    >
                       Booked Today
-                    </span>
+                    </Badge>
                   ) : (
-                    <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                    <Badge
+                      variant="outline"
+                      className="rounded-full border-emerald-200 bg-emerald-50 text-[11px] text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-950/50 dark:text-emerald-300"
+                    >
                       Available Today
-                    </span>
+                    </Badge>
                   )}
                 </div>
-                <p className="mt-0.5 text-xs text-slate-500">
+                <CardDescription className="mt-0.5 text-xs">
                   Marriage &amp; Birthday • Max {BANQUET_HALL.capacity} Guests
-                </p>
+                </CardDescription>
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={onOpenHallBooking}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-indigo-700"
-            >
-              <Plus className="h-4 w-4" />
+            <Button size="sm" onClick={onOpenHallBooking} className="gap-1.5">
+              <Plus className="size-4" />
               Book Hall
-            </button>
-          </div>
+            </Button>
+          </CardHeader>
 
           {floorFilter === '1st Floor' && (
-            <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-100 bg-slate-50/60 px-5 py-2.5">
+            <div className="flex flex-wrap items-center gap-1.5 border-b bg-muted/40 px-5 py-2.5">
               {BANQUET_HALL.amenities.map((amenity) => (
-                <span
+                <Badge
                   key={amenity}
-                  className="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600"
+                  variant="outline"
+                  className="rounded-md bg-background text-[11px] font-medium"
                 >
                   {amenity}
-                </span>
+                </Badge>
               ))}
             </div>
           )}
 
-          <div className="grid grid-cols-1 gap-3 p-4 md:grid-cols-3">
+          <CardContent className="grid grid-cols-1 gap-3 p-4 md:grid-cols-3">
             {displayedHallEvents.map((ev) => (
               <div
                 key={ev.id}
                 className={`flex flex-col justify-between rounded-xl border p-3.5 ${
                   ev.eventDate === TODAY_ISO
-                    ? 'border-indigo-200 bg-indigo-50/25'
-                    : 'border-slate-200 bg-slate-50/40'
+                    ? 'border-primary/30 bg-primary/5'
+                    : 'bg-muted/30'
                 }`}
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="rounded-md bg-white px-2 py-0.5 text-[11px] font-semibold text-indigo-700 ring-1 ring-indigo-200">
+                    <Badge
+                      variant="outline"
+                      className="rounded-md border-primary/30 bg-background text-[11px] text-primary"
+                    >
                       {ev.eventType}
-                    </span>
-                    <span className="text-[11px] font-semibold text-slate-500">
+                    </Badge>
+                    <span className="text-[11px] font-semibold text-muted-foreground">
                       {ev.eventDate === TODAY_ISO
                         ? 'Today'
                         : formatShortDate(ev.eventDate)}
                     </span>
                   </div>
-                  <p className="mt-2 truncate text-sm font-bold text-slate-900">
+                  <p className="mt-2 truncate text-sm font-bold">
                     {ev.eventName}
                   </p>
-                  <p className="mt-1 flex items-center gap-1.5 truncate text-xs text-slate-500">
-                    <Users className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                  <p className="mt-1 flex items-center gap-1.5 truncate text-xs text-muted-foreground">
+                    <Users className="size-3.5 shrink-0" />
                     <span>{ev.expectedGuests} Guests</span>
                     <span>•</span>
-                    <span className="truncate">{ev.timeSlot.split('(')[0].trim()}</span>
+                    <span className="truncate">
+                      {ev.timeSlot.split('(')[0].trim()}
+                    </span>
                   </p>
                 </div>
 
-                <div className="mt-3 flex items-center justify-between border-t border-slate-200/70 pt-2.5 text-xs">
-                  <span className="font-bold text-slate-900">
-                    {formatINR(ev.amount)}
-                  </span>
+                <div className="mt-3 flex items-center justify-between border-t pt-2.5 text-xs">
+                  <span className="font-bold">{formatINR(ev.amount)}</span>
                   <PaymentStatusBadge status={ev.paymentStatus} />
                 </div>
               </div>
             ))}
-          </div>
-        </section>
+          </CardContent>
+        </Card>
       )}
 
       {/* Guest Rooms Grid (2nd - 5th Floors) */}
       {showRooms && (
         <>
           {filteredRooms.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
-              <BedDouble className="mx-auto h-9 w-9 text-slate-300" />
-              <p className="mt-2 text-sm font-semibold text-slate-700">
-                No rooms match the selected filters
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setFloorFilter('All');
-                  setTypeFilter('All');
-                  setStatusFilter('All');
-                }}
-                className="mt-3 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
-              >
-                Reset All Filters
-              </button>
-            </div>
+            <Card className="border-dashed py-12 text-center">
+              <CardContent>
+                <BedDouble className="mx-auto size-9 text-muted-foreground/50" />
+                <p className="mt-2 text-sm font-semibold">
+                  No rooms match the selected filters
+                </p>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    setFloorFilter('All');
+                    setTypeFilter('All');
+                    setStatusFilter('All');
+                  }}
+                  className="mt-3"
+                >
+                  Reset All Filters
+                </Button>
+              </CardContent>
+            </Card>
           ) : (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {filteredRooms.map((room) => {
                 const styles =
-                  STATUS_CARD_STYLES[room.status] || STATUS_CARD_STYLES.Available;
+                  STATUS_CARD_STYLES[room.status] ||
+                  STATUS_CARD_STYLES.Available;
                 const activeBooking = bookingByRoom[room.number];
 
                 return (
@@ -372,65 +404,76 @@ export default function RoomGrid({
                     key={room.id}
                     type="button"
                     onClick={() => onSelectRoom(room)}
-                    className={`group relative flex h-full flex-col overflow-hidden rounded-2xl border-2 p-4 text-left transition-all ${styles.card}`}
+                    className={`group relative flex h-full flex-col overflow-hidden rounded-xl border bg-card p-4 text-left shadow-xs transition-all hover:shadow-md ${styles.card}`}
                   >
                     <div
                       className={`absolute inset-x-0 top-0 h-1 ${styles.accentBar}`}
                     />
 
-                    {/* Section 1: Uniform Header (Room No + Floor + Status, then Category Row) */}
+                    {/* Section 1: Room Header */}
                     <div className="pt-1">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-baseline gap-2">
-                          <span className="text-xl font-bold tracking-tight text-slate-900">
+                          <span className="text-xl font-bold tracking-tight">
                             {room.number}
                           </span>
-                          <span className="text-[11px] font-medium text-slate-400">
+                          <span className="text-[11px] font-medium text-muted-foreground">
                             {room.floor}
                           </span>
                         </div>
 
-                        <span
-                          className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${styles.badge}`}
+                        <Badge
+                          variant="outline"
+                          className={`rounded-full px-2.5 py-0.5 text-[11px] ${styles.badge}`}
                         >
                           {room.status === 'Cleaning/Maintenance'
                             ? 'Cleaning'
                             : room.status}
-                        </span>
+                        </Badge>
                       </div>
 
                       <div className="mt-2 flex h-6 items-center gap-1.5 overflow-hidden">
-                        <span
-                          className={`inline-flex shrink-0 items-center rounded-md px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${
+                        <Badge
+                          variant={
                             room.type === 'Premium Deluxe'
-                              ? 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200'
-                              : 'bg-slate-100 text-slate-700'
+                              ? 'outline'
+                              : 'secondary'
+                          }
+                          className={`rounded-md text-[11px] whitespace-nowrap ${
+                            room.type === 'Premium Deluxe'
+                              ? 'border-primary/30 bg-primary/10 text-primary'
+                              : ''
                           }`}
                         >
                           {room.type}
-                        </span>
+                        </Badge>
                         {room.type === 'Premium Deluxe' && (
-                          <span className="inline-flex items-center gap-1 truncate rounded-md bg-sky-50 px-1.5 py-0.5 text-[10px] font-semibold text-sky-700 ring-1 ring-sky-200/80">
-                            <Maximize2 className="h-2.5 w-2.5 shrink-0" />
-                            <span className="truncate">Window • Extra Space</span>
-                          </span>
+                          <Badge
+                            variant="outline"
+                            className="gap-1 truncate rounded-md border-sky-200 bg-sky-50 px-1.5 py-0.5 text-[10px] text-sky-700 dark:border-sky-500/30 dark:bg-sky-950/50 dark:text-sky-300"
+                          >
+                            <Maximize2 className="size-2.5 shrink-0" />
+                            <span className="truncate">
+                              Window • Extra Space
+                            </span>
+                          </Badge>
                         )}
                       </div>
                     </div>
 
-                    {/* Section 2: Uniform Middle Content (Fixed Height h-[64px]) */}
+                    {/* Section 2: Uniform Middle Content */}
                     <div className="mt-3 flex h-[64px] flex-col justify-center">
                       {room.status === 'Occupied' && activeBooking && (
-                        <div className="flex h-full flex-col justify-between rounded-xl border border-rose-100 bg-white/80 px-3 py-2">
-                          <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-900">
-                            <User className="h-3.5 w-3.5 shrink-0 text-rose-500" />
+                        <div className="flex h-full flex-col justify-between rounded-lg border border-rose-200/70 bg-background/80 px-3 py-2 dark:border-rose-500/20">
+                          <div className="flex items-center gap-1.5 text-xs font-semibold">
+                            <User className="size-3.5 shrink-0 text-rose-500" />
                             <span className="truncate">
                               {activeBooking.guestName}
                             </span>
                           </div>
                           <div className="flex items-center justify-between gap-2">
-                            <span className="inline-flex items-center gap-1 text-[11px] text-slate-500">
-                              <Calendar className="h-3 w-3 shrink-0" />
+                            <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                              <Calendar className="size-3 shrink-0" />
                               Out: {formatShortDate(activeBooking.checkOut)}
                             </span>
                             <ChannelBadge
@@ -443,15 +486,15 @@ export default function RoomGrid({
                       )}
 
                       {room.status === 'Reserved' && activeBooking && (
-                        <div className="flex h-full flex-col justify-between rounded-xl border border-amber-200/70 bg-white/80 px-3 py-2">
-                          <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-900">
-                            <Clock className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+                        <div className="flex h-full flex-col justify-between rounded-lg border border-amber-200/70 bg-background/80 px-3 py-2 dark:border-amber-500/20">
+                          <div className="flex items-center gap-1.5 text-xs font-semibold">
+                            <Clock className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
                             <span className="truncate">
                               {activeBooking.guestName}
                             </span>
                           </div>
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-[11px] font-medium text-amber-700">
+                            <span className="text-[11px] font-medium text-amber-700 dark:text-amber-300">
                               Arriving Today
                             </span>
                             <ChannelBadge
@@ -464,59 +507,64 @@ export default function RoomGrid({
                       )}
 
                       {room.status === 'Available' && (
-                        <div className="flex h-full items-center gap-2 rounded-xl bg-emerald-50/80 px-3 py-2 text-xs text-emerald-800">
-                          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                        <div className="flex h-full items-center gap-2 rounded-lg bg-emerald-500/10 px-3 py-2 text-xs text-emerald-800 dark:text-emerald-300">
+                          <CheckCircle2 className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                           <span className="line-clamp-2 text-[11px] font-medium leading-snug">
-                            {room.housekeepingNote || 'Inspected & ready for walk-in'}
+                            {room.housekeepingNote ||
+                              'Inspected & ready for walk-in'}
                           </span>
                         </div>
                       )}
 
                       {room.status === 'Cleaning/Maintenance' && (
-                        <div className="flex h-full items-center gap-2 rounded-xl bg-slate-200/70 px-3 py-2 text-xs text-slate-700">
-                          <Wrench className="h-4 w-4 shrink-0 text-slate-500" />
+                        <div className="flex h-full items-center gap-2 rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
+                          <Wrench className="size-4 shrink-0" />
                           <span className="line-clamp-2 text-[11px] font-medium leading-snug">
-                            {room.housekeepingNote || 'Housekeeping in progress'}
+                            {room.housekeepingNote ||
+                              'Housekeeping in progress'}
                           </span>
                         </div>
                       )}
                     </div>
 
-                    {/* Section 3: Uniform Facilities Strip (Exact 2 Rows Across All Cards) */}
-                    <div className="mt-3 flex h-[48px] flex-wrap content-start gap-1.5 border-t border-slate-100 pt-2.5 text-[10px] font-medium text-slate-600">
-                      <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5">
-                        <Wind className="h-2.5 w-2.5 text-sky-600" />
+                    {/* Section 3: Amenities Strip */}
+                    <div className="mt-3 flex h-[48px] flex-wrap content-start gap-1.5 border-t pt-2.5 text-[10px] font-medium text-muted-foreground">
+                      <span className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5">
+                        <Wind className="size-2.5 text-sky-600 dark:text-sky-400" />
                         AC
                       </span>
-                      <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5">
-                        <Tv className="h-2.5 w-2.5 text-indigo-600" />
+                      <span className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5">
+                        <Tv className="size-2.5 text-primary" />
                         TV
                       </span>
-                      <span className="inline-flex items-center rounded bg-slate-100 px-1.5 py-0.5">
+                      <span className="inline-flex items-center rounded bg-muted px-1.5 py-0.5">
                         Fridge
                       </span>
-                      <span className="inline-flex items-center rounded bg-slate-100 px-1.5 py-0.5">
+                      <span className="inline-flex items-center rounded bg-muted px-1.5 py-0.5">
                         Kettle
                       </span>
-                      <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5">
-                        <Lock className="h-2.5 w-2.5 text-slate-600" />
+                      <span className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5">
+                        <Lock className="size-2.5" />
                         Locker
                       </span>
-                      <span className="inline-flex items-center rounded bg-slate-100 px-1.5 py-0.5">
+                      <span className="inline-flex items-center rounded bg-muted px-1.5 py-0.5">
                         Wardrobe
                       </span>
                     </div>
 
-                    {/* Section 4: Aligned Price & Details Footer */}
-                    <div className="mt-auto flex items-center justify-between border-t border-slate-100 pt-2.5">
+                    {/* Section 4: Price & Details Footer */}
+                    <div className="mt-auto flex items-center justify-between border-t pt-2.5">
                       <div>
-                        <span className="text-sm font-bold text-slate-900">
+                        <span className="text-sm font-bold">
                           {formatINR(room.pricePerNight)}
                         </span>
-                        <span className="text-[11px] text-slate-400"> / night</span>
+                        <span className="text-[11px] text-muted-foreground">
+                          {' '}
+                          / night
+                        </span>
                       </div>
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-600 opacity-85 group-hover:opacity-100">
-                        <Sparkles className="h-3 w-3" />
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary opacity-85 group-hover:opacity-100">
+                        <Sparkles className="size-3" />
                         Details
                       </span>
                     </div>

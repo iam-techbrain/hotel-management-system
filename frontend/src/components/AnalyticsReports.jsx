@@ -20,11 +20,31 @@ import {
   Area,
 } from 'recharts';
 import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import {
   CHANNELS,
   REVENUE_TREND_DATA,
   formatINR,
-} from '../data/mockHotelData';
-import { ChannelBadge } from './ChannelBadge';
+} from '@/data/mockHotelData';
+import { ChannelBadge } from '@/components/ChannelBadge';
 
 const CHANNEL_ORDER = ['MMT', 'AGODA', 'GOIBIBO', 'BOOKING', 'DIRECT'];
 
@@ -78,7 +98,9 @@ export default function AnalyticsReports({ rooms, bookings }) {
       return {
         category: cat,
         rateRange:
-          cat === 'Deluxe' ? '₹1,000 – ₹1,200 / night' : '₹1,400 – ₹1,500 / night',
+          cat === 'Deluxe'
+            ? '₹1,000 – ₹1,200 / night'
+            : '₹1,400 – ₹1,500 / night',
         inventory: catRooms.length,
         occupied: catOccupied,
         occupancyPct:
@@ -142,420 +164,423 @@ export default function AnalyticsReports({ rooms, bookings }) {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-lg font-bold text-slate-900">
+          <h2 className="text-lg font-bold tracking-tight">
             Analytics &amp; Reports
           </h2>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-muted-foreground">
             Revenue performance &amp; channel settlement summary
           </p>
         </div>
 
-        <button
-          type="button"
+        <Button
+          variant="outline"
+          size="sm"
           onClick={handleExportCsv}
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-xs transition-colors hover:bg-slate-50"
+          className="gap-2 text-xs"
         >
-          <Download className="h-4 w-4 text-slate-500" />
+          <Download className="size-4 text-muted-foreground" />
           Export CSV
-        </button>
+        </Button>
       </div>
 
-      {/* Top Hospitality KPIs (Symmetric 4-Column Grid) */}
+      {/* Top Hospitality KPIs */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {/* Card 1: ADR */}
-        <div className="flex h-full flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition-shadow hover:shadow-sm">
-          <div>
+        <Card className="justify-between gap-4 py-5 transition-shadow hover:shadow-md">
+          <CardContent className="px-5">
             <div className="flex items-center justify-between gap-2">
-              <span className="whitespace-nowrap text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Avg Daily Rate (ADR)
               </span>
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
-                <IndianRupee className="h-4.5 w-4.5" />
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <IndianRupee className="size-4" />
               </div>
             </div>
-            <div className="mt-2 flex items-baseline gap-2">
-              <p className="text-3xl font-bold tracking-tight text-slate-900">
+            <div className="mt-2.5 flex items-baseline gap-2">
+              <p className="text-3xl font-bold tracking-tight">
                 {formatINR(analytics.adr)}
               </p>
-              <span className="text-xs font-medium text-slate-400 whitespace-nowrap">
+              <span className="text-xs font-medium text-muted-foreground">
                 / night
               </span>
             </div>
-          </div>
-          <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs whitespace-nowrap">
-            <span className="text-slate-500">vs last month</span>
-            <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700">
+          </CardContent>
+          <CardFooter className="justify-between border-t px-5 pt-3 text-xs">
+            <span className="text-muted-foreground">vs last month</span>
+            <Badge
+              variant="outline"
+              className="rounded-full border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-950/50 dark:text-emerald-300"
+            >
               +6.4%
-            </span>
-          </div>
-        </div>
+            </Badge>
+          </CardFooter>
+        </Card>
 
         {/* Card 2: RevPAR */}
-        <div className="flex h-full flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition-shadow hover:shadow-sm">
-          <div>
+        <Card className="justify-between gap-4 py-5 transition-shadow hover:shadow-md">
+          <CardContent className="px-5">
             <div className="flex items-center justify-between gap-2">
-              <span className="whitespace-nowrap text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 RevPAR
               </span>
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
-                <TrendingUp className="h-4.5 w-4.5" />
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400">
+                <TrendingUp className="size-4" />
               </div>
             </div>
-            <div className="mt-2 flex items-baseline gap-2">
-              <p className="text-3xl font-bold tracking-tight text-slate-900">
+            <div className="mt-2.5 flex items-baseline gap-2">
+              <p className="text-3xl font-bold tracking-tight">
                 {formatINR(analytics.revpar)}
               </p>
-              <span className="text-xs font-medium text-slate-400 whitespace-nowrap">
+              <span className="text-xs font-medium text-muted-foreground">
                 / room
               </span>
             </div>
-          </div>
-          <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs whitespace-nowrap">
-            <span className="text-slate-500">Inventory base</span>
-            <span className="font-semibold text-slate-700">16 Rooms</span>
-          </div>
-        </div>
+          </CardContent>
+          <CardFooter className="justify-between border-t px-5 pt-3 text-xs">
+            <span className="text-muted-foreground">Inventory base</span>
+            <span className="font-semibold">16 Rooms</span>
+          </CardFooter>
+        </Card>
 
         {/* Card 3: Direct Share */}
-        <div className="flex h-full flex-col justify-between rounded-2xl border border-emerald-200/90 bg-emerald-50/40 p-5 shadow-xs transition-shadow hover:shadow-sm">
-          <div>
+        <Card className="justify-between gap-4 border-emerald-200/90 bg-emerald-50/40 py-5 transition-shadow hover:shadow-md dark:border-emerald-500/30 dark:bg-emerald-950/20">
+          <CardContent className="px-5">
             <div className="flex items-center justify-between gap-2">
-              <span className="whitespace-nowrap text-[11px] font-semibold uppercase tracking-wider text-emerald-800">
+              <span className="text-xs font-semibold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
                 Direct Booking Share
               </span>
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
-                <Award className="h-4.5 w-4.5" />
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                <Award className="size-4" />
               </div>
             </div>
-            <div className="mt-2 flex items-baseline gap-2">
-              <p className="text-3xl font-bold tracking-tight text-emerald-700">
+            <div className="mt-2.5 flex items-baseline gap-2">
+              <p className="text-3xl font-bold tracking-tight text-emerald-700 dark:text-emerald-400">
                 {analytics.directShare}%
               </p>
-              <span className="text-xs font-semibold text-emerald-700/80 whitespace-nowrap">
+              <span className="text-xs font-semibold text-emerald-700/80 dark:text-emerald-300/80">
                 0% commission
               </span>
             </div>
-          </div>
-          <div className="mt-4 flex items-center justify-between border-t border-emerald-200/70 pt-3 text-xs whitespace-nowrap">
-            <span className="text-emerald-800/80">Direct revenue</span>
-            <span className="font-bold text-emerald-800">
+          </CardContent>
+          <CardFooter className="justify-between border-t border-emerald-200/70 px-5 pt-3 text-xs dark:border-emerald-500/20">
+            <span className="text-emerald-800/80 dark:text-emerald-300/80">
+              Direct revenue
+            </span>
+            <span className="font-bold text-emerald-800 dark:text-emerald-300">
               {formatINR(analytics.directRevenue)}
             </span>
-          </div>
-        </div>
+          </CardFooter>
+        </Card>
 
         {/* Card 4: OTA Commissions */}
-        <div className="flex h-full flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-xs transition-shadow hover:shadow-sm">
-          <div>
+        <Card className="justify-between gap-4 py-5 transition-shadow hover:shadow-md">
+          <CardContent className="px-5">
             <div className="flex items-center justify-between gap-2">
-              <span className="whitespace-nowrap text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 OTA Commissions
               </span>
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
-                <Percent className="h-4.5 w-4.5" />
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400">
+                <Percent className="size-4" />
               </div>
             </div>
-            <div className="mt-2 flex items-baseline gap-2">
-              <p className="text-3xl font-bold tracking-tight text-slate-900">
+            <div className="mt-2.5 flex items-baseline gap-2">
+              <p className="text-3xl font-bold tracking-tight">
                 {formatINR(analytics.totalCommission)}
               </p>
             </div>
-          </div>
-          <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs whitespace-nowrap">
-            <span className="text-slate-500">Blended OTA fee</span>
-            <span className="font-semibold text-rose-600">~16.8%</span>
-          </div>
-        </div>
+          </CardContent>
+          <CardFooter className="justify-between border-t px-5 pt-3 text-xs">
+            <span className="text-muted-foreground">Blended OTA fee</span>
+            <span className="font-semibold text-rose-600 dark:text-rose-400">
+              ~16.8%
+            </span>
+          </CardFooter>
+        </Card>
       </div>
 
       {/* Charts Row */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* Daily Revenue Split Chart */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-          <div className="mb-4 flex items-center justify-between">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between">
             <div>
-              <h3 className="text-sm font-bold text-slate-900">
-                7-Day Revenue Split
-              </h3>
-              <p className="text-xs text-slate-500">
+              <CardTitle className="text-sm">7-Day Revenue Split</CardTitle>
+              <CardDescription className="text-xs">
                 OTA vs Direct revenue (₹)
-              </p>
+              </CardDescription>
             </div>
-            <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">
+            <Badge variant="secondary" className="text-[11px]">
               Last 7 Days
-            </span>
-          </div>
-          <div className="h-60 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={REVENUE_TREND_DATA} barGap={4}>
-                <CartesianGrid
-                  strokeDasharray="3 3"
-                  vertical={false}
-                  stroke="#e2e8f0"
-                />
-                <XAxis
-                  dataKey="date"
-                  tick={{ fontSize: 11, fill: '#64748b' }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <YAxis
-                  tickFormatter={(val) => `₹${Math.round(val / 1000)}k`}
-                  tick={{ fontSize: 11, fill: '#64748b' }}
-                  axisLine={false}
-                  tickLine={false}
-                  width={44}
-                />
-                <Tooltip
-                  formatter={(value) => formatINR(value)}
-                  contentStyle={{
-                    borderRadius: '0.75rem',
-                    border: '1px solid #e2e8f0',
-                    boxShadow: '0 4px 12px rgba(15, 23, 42, 0.08)',
-                    fontSize: '12px',
-                  }}
-                />
-                <Legend
-                  iconType="circle"
-                  iconSize={8}
-                  wrapperStyle={{ fontSize: '12px', paddingTop: '8px' }}
-                />
-                <Bar
-                  dataKey="otaRev"
-                  name="OTA Channels"
-                  fill="#4f46e5"
-                  radius={[5, 5, 0, 0]}
-                />
-                <Bar
-                  dataKey="directRev"
-                  name="Direct / Walk-in"
-                  fill="#059669"
-                  radius={[5, 5, 0, 0]}
-                />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        {/* Occupancy Trend Area Chart */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-          <div className="mb-4 flex items-center justify-between">
-            <div>
-              <h3 className="text-sm font-bold text-slate-900">
-                7-Day Occupancy Velocity
-              </h3>
-              <p className="text-xs text-slate-500">
-                Nightly occupancy rate (%)
-              </p>
+            </Badge>
+          </CardHeader>
+          <CardContent>
+            <div className="h-60 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={REVENUE_TREND_DATA} barGap={4}>
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    vertical={false}
+                    stroke="var(--border)"
+                  />
+                  <XAxis
+                    dataKey="date"
+                    tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    tickFormatter={(val) => `₹${Math.round(val / 1000)}k`}
+                    tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
+                    axisLine={false}
+                    tickLine={false}
+                    width={44}
+                  />
+                  <Tooltip
+                    formatter={(value) => formatINR(value)}
+                    contentStyle={{
+                      backgroundColor: 'var(--popover)',
+                      color: 'var(--popover-foreground)',
+                      borderRadius: '0.75rem',
+                      border: '1px solid var(--border)',
+                      fontSize: '12px',
+                    }}
+                  />
+                  <Legend
+                    iconType="circle"
+                    iconSize={8}
+                    wrapperStyle={{ fontSize: '12px', paddingTop: '8px' }}
+                  />
+                  <Bar
+                    dataKey="otaRev"
+                    name="OTA Channels"
+                    fill="#4f46e5"
+                    radius={[5, 5, 0, 0]}
+                  />
+                  <Bar
+                    dataKey="directRev"
+                    name="Direct / Walk-in"
+                    fill="#059669"
+                    radius={[5, 5, 0, 0]}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
             </div>
-            <span className="rounded-lg bg-sky-50 px-2.5 py-1 text-[11px] font-semibold text-sky-700">
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+              <CardTitle className="text-sm">
+                7-Day Occupancy Velocity
+              </CardTitle>
+              <CardDescription className="text-xs">
+                Nightly occupancy rate (%)
+              </CardDescription>
+            </div>
+            <Badge
+              variant="outline"
+              className="border-sky-200 bg-sky-50 text-[11px] text-sky-700 dark:border-sky-500/30 dark:bg-sky-950/50 dark:text-sky-300"
+            >
               16 Rooms
-            </span>
-          </div>
-          <div className="h-60 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={REVENUE_TREND_DATA}>
-                <defs>
-                  <linearGradient id="occGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#0284c7" stopOpacity={0.25} />
-                    <stop offset="95%" stopColor="#0284c7" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid
-                  strokeDasharray="3 3"
-                  vertical={false}
-                  stroke="#e2e8f0"
-                />
-                <XAxis
-                  dataKey="date"
-                  tick={{ fontSize: 11, fill: '#64748b' }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <YAxis
-                  domain={[0, 100]}
-                  tickFormatter={(val) => `${val}%`}
-                  tick={{ fontSize: 11, fill: '#64748b' }}
-                  axisLine={false}
-                  tickLine={false}
-                  width={42}
-                />
-                <Tooltip
-                  formatter={(value) => `${value}%`}
-                  contentStyle={{
-                    borderRadius: '0.75rem',
-                    border: '1px solid #e2e8f0',
-                    boxShadow: '0 4px 12px rgba(15, 23, 42, 0.08)',
-                    fontSize: '12px',
-                  }}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="occupancy"
-                  name="Occupancy %"
-                  stroke="#0284c7"
-                  strokeWidth={2.5}
-                  fillOpacity={1}
-                  fill="url(#occGrad)"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
+            </Badge>
+          </CardHeader>
+          <CardContent>
+            <div className="h-60 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={REVENUE_TREND_DATA}>
+                  <defs>
+                    <linearGradient id="occGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop
+                        offset="5%"
+                        stopColor="#0284c7"
+                        stopOpacity={0.25}
+                      />
+                      <stop offset="95%" stopColor="#0284c7" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    vertical={false}
+                    stroke="var(--border)"
+                  />
+                  <XAxis
+                    dataKey="date"
+                    tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    domain={[0, 100]}
+                    tickFormatter={(val) => `${val}%`}
+                    tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
+                    axisLine={false}
+                    tickLine={false}
+                    width={42}
+                  />
+                  <Tooltip
+                    formatter={(value) => `${value}%`}
+                    contentStyle={{
+                      backgroundColor: 'var(--popover)',
+                      color: 'var(--popover-foreground)',
+                      borderRadius: '0.75rem',
+                      border: '1px solid var(--border)',
+                      fontSize: '12px',
+                    }}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="occupancy"
+                    name="Occupancy %"
+                    stroke="#0284c7"
+                    strokeWidth={2.5}
+                    fillOpacity={1}
+                    fill="url(#occGrad)"
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
       {/* Bottom Row: Channel Settlement Ledger & Room Category Performance */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Channel Settlement Ledger */}
-        <div className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs lg:col-span-7">
-          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+        <Card className="gap-0 overflow-hidden py-0 lg:col-span-7">
+          <CardHeader className="flex flex-row items-center justify-between border-b px-5 py-4">
             <div>
-              <h3 className="text-sm font-bold text-slate-900">
-                Channel Net Settlement
-              </h3>
-              <p className="text-xs text-slate-500">
+              <CardTitle className="text-sm">Channel Net Settlement</CardTitle>
+              <CardDescription className="text-xs">
                 Gross revenue vs OTA commission
-              </p>
+              </CardDescription>
             </div>
-            <span className="rounded-lg bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">
+            <Badge
+              variant="outline"
+              className="border-emerald-200 bg-emerald-50 text-xs font-bold text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-950/50 dark:text-emerald-300"
+            >
               Net: {formatINR(analytics.totalNetPayout)}
-            </span>
-          </div>
+            </Badge>
+          </CardHeader>
 
-          <div className="flex-1 overflow-x-auto">
-            <table className="w-full divide-y divide-slate-100 text-sm">
-              <thead className="bg-slate-50/70">
-                <tr>
-                  <th className="px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                    Channel
-                  </th>
-                  <th className="px-3 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                    Nights
-                  </th>
-                  <th className="px-3 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                    Gross
-                  </th>
-                  <th className="px-3 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                    Fee
-                  </th>
-                  <th className="px-4 py-2.5 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                    Net Payout
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {analytics.channelStats.map((ch) => (
-                  <tr key={ch.id} className="hover:bg-slate-50/60">
-                    <td className="px-4 py-3">
-                      <ChannelBadge channelKey={ch.id} />
-                    </td>
-                    <td className="px-3 py-3 text-right text-xs font-medium text-slate-600">
-                      {ch.nightsSold}
-                    </td>
-                    <td className="px-3 py-3 text-right text-xs font-semibold text-slate-800">
-                      {formatINR(ch.gross)}
-                    </td>
-                    <td className="px-3 py-3 text-right text-xs font-medium text-rose-600">
-                      {ch.commission > 0 ? `-${formatINR(ch.commission)}` : '₹0'}
-                    </td>
-                    <td className="px-4 py-3 text-right text-xs font-bold text-emerald-700">
-                      {formatINR(ch.net)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot className="border-t border-slate-200 bg-slate-50/80">
-                <tr>
-                  <td className="px-4 py-3 text-xs font-bold text-slate-900">
-                    Total
-                  </td>
-                  <td className="px-3 py-3 text-right text-xs font-bold text-slate-900">
-                    {analytics.totalNights}
-                  </td>
-                  <td className="px-3 py-3 text-right text-xs font-bold text-slate-900">
-                    {formatINR(analytics.totalRevenue)}
-                  </td>
-                  <td className="px-3 py-3 text-right text-xs font-bold text-rose-600">
-                    -{formatINR(analytics.totalCommission)}
-                  </td>
-                  <td className="px-4 py-3 text-right text-xs font-bold text-emerald-700">
-                    {formatINR(analytics.totalNetPayout)}
-                  </td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-        </div>
+          <Table>
+            <TableHeader className="bg-muted/50">
+              <TableRow>
+                <TableHead className="px-4 text-[11px] font-semibold uppercase tracking-wider">
+                  Channel
+                </TableHead>
+                <TableHead className="px-3 text-right text-[11px] font-semibold uppercase tracking-wider">
+                  Nights
+                </TableHead>
+                <TableHead className="px-3 text-right text-[11px] font-semibold uppercase tracking-wider">
+                  Gross
+                </TableHead>
+                <TableHead className="px-3 text-right text-[11px] font-semibold uppercase tracking-wider">
+                  Fee
+                </TableHead>
+                <TableHead className="px-4 text-right text-[11px] font-semibold uppercase tracking-wider">
+                  Net Payout
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {analytics.channelStats.map((ch) => (
+                <TableRow key={ch.id}>
+                  <TableCell className="px-4 py-3">
+                    <ChannelBadge channelKey={ch.id} />
+                  </TableCell>
+                  <TableCell className="px-3 py-3 text-right text-xs font-medium text-muted-foreground">
+                    {ch.nightsSold}
+                  </TableCell>
+                  <TableCell className="px-3 py-3 text-right text-xs font-semibold">
+                    {formatINR(ch.gross)}
+                  </TableCell>
+                  <TableCell className="px-3 py-3 text-right text-xs font-medium text-rose-600 dark:text-rose-400">
+                    {ch.commission > 0
+                      ? `-${formatINR(ch.commission)}`
+                      : '₹0'}
+                  </TableCell>
+                  <TableCell className="px-4 py-3 text-right text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                    {formatINR(ch.net)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+            <TableFooter>
+              <TableRow>
+                <TableCell className="px-4 py-3 text-xs font-bold">
+                  Total
+                </TableCell>
+                <TableCell className="px-3 py-3 text-right text-xs font-bold">
+                  {analytics.totalNights}
+                </TableCell>
+                <TableCell className="px-3 py-3 text-right text-xs font-bold">
+                  {formatINR(analytics.totalRevenue)}
+                </TableCell>
+                <TableCell className="px-3 py-3 text-right text-xs font-bold text-rose-600 dark:text-rose-400">
+                  -{formatINR(analytics.totalCommission)}
+                </TableCell>
+                <TableCell className="px-4 py-3 text-right text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                  {formatINR(analytics.totalNetPayout)}
+                </TableCell>
+              </TableRow>
+            </TableFooter>
+          </Table>
+        </Card>
 
-        {/* Room Category Performance */}
-        <div className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs lg:col-span-5">
-          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+        <Card className="gap-0 overflow-hidden py-0 lg:col-span-5">
+          <CardHeader className="flex flex-row items-center justify-between border-b px-5 py-4">
             <div>
-              <h3 className="text-sm font-bold text-slate-900">
+              <CardTitle className="text-sm">
                 Room Category Performance
-              </h3>
-              <p className="text-xs text-slate-500">
+              </CardTitle>
+              <CardDescription className="text-xs">
                 Occupancy &amp; revenue by tier
-              </p>
+              </CardDescription>
             </div>
-            <BedDouble className="h-4.5 w-4.5 text-indigo-500" />
-          </div>
+            <BedDouble className="size-4 text-primary" />
+          </CardHeader>
 
-          <div className="flex flex-1 flex-col justify-center gap-4 p-5">
+          <CardContent className="flex flex-1 flex-col justify-center gap-4 p-5">
             {analytics.categoryStats.map((item) => (
               <div
                 key={item.category}
-                className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-4"
+                className="rounded-xl border bg-muted/30 p-4"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-bold text-slate-900">
-                        {item.category}
-                      </span>
-                      <span className="rounded-md bg-white px-2 py-0.5 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-200">
+                      <span className="text-sm font-bold">{item.category}</span>
+                      <Badge variant="outline" className="rounded-md text-[11px]">
                         {item.bookings} bookings
-                      </span>
+                      </Badge>
                     </div>
-                    <p className="mt-0.5 text-xs text-slate-500">
+                    <p className="mt-0.5 text-xs text-muted-foreground">
                       {item.rateRange}
                     </p>
                   </div>
 
                   <div className="text-right">
-                    <span className="text-base font-bold text-slate-900">
+                    <span className="text-base font-bold">
                       {formatINR(item.revenue)}
                     </span>
-                    <p className="text-[11px] font-medium text-indigo-600">
+                    <p className="text-[11px] font-medium text-primary">
                       {item.revenueShare}% rev share
                     </p>
                   </div>
                 </div>
 
-                <div className="mt-3.5">
-                  <div className="mb-1.5 flex items-center justify-between text-xs">
-                    <span className="font-medium text-slate-600">
+                <div className="mt-3.5 space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-medium text-muted-foreground">
                       Live Occupancy ({item.occupied} / {item.inventory} rooms)
                     </span>
-                    <span className="font-bold text-slate-900">
-                      {item.occupancyPct}%
-                    </span>
+                    <span className="font-bold">{item.occupancyPct}%</span>
                   </div>
-                  <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200/80">
-                    <div
-                      className={`h-full rounded-full transition-all duration-500 ${
-                        item.category === 'Premium Deluxe'
-                          ? 'bg-indigo-600'
-                          : 'bg-sky-600'
-                      }`}
-                      style={{ width: `${item.occupancyPct}%` }}
-                    />
-                  </div>
+                  <Progress value={item.occupancyPct} className="h-2" />
                 </div>
               </div>
             ))}
-          </div>
-        </div>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

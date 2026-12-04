@@ -10,16 +10,36 @@ import {
   Receipt,
   Calendar,
 } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Separator } from '@/components/ui/separator';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import {
   CHANNELS,
   formatINR,
   formatShortDate,
-} from '../data/mockHotelData';
+} from '@/data/mockHotelData';
 import {
   ChannelBadge,
   BookingStatusBadge,
   PaymentStatusBadge,
-} from './ChannelBadge';
+} from '@/components/ChannelBadge';
 
 const CHANNEL_FILTER_OPTIONS = [
   { value: 'ALL', label: 'All Channels' },
@@ -57,7 +77,8 @@ export default function BookingsTable({
   const handleSort = (key) => {
     setSortConfig((prev) => ({
       key,
-      direction: prev.key === key && prev.direction === 'asc' ? 'desc' : 'asc',
+      direction:
+        prev.key === key && prev.direction === 'asc' ? 'desc' : 'asc',
     }));
   };
 
@@ -108,20 +129,22 @@ export default function BookingsTable({
     [filteredAndSorted]
   );
 
-  const SortHeader = ({ label, sortKey }) => (
-    <th
-      scope="col"
-      className="cursor-pointer select-none whitespace-nowrap px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 transition-colors hover:text-slate-800"
+  const SortHead = ({ label, sortKey }) => (
+    <TableHead
+      className="cursor-pointer select-none whitespace-nowrap text-[11px] font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground"
       onClick={() => handleSort(sortKey)}
     >
       <div className="inline-flex items-center gap-1">
         <span>{label}</span>
         <ArrowUpDown
-          className={`h-3 w-3 shrink-0 ${sortConfig.key === sortKey ? 'text-indigo-600' : 'text-slate-400'
-            }`}
+          className={`size-3 shrink-0 ${
+            sortConfig.key === sortKey
+              ? 'text-primary'
+              : 'text-muted-foreground/60'
+          }`}
         />
       </div>
-    </th>
+    </TableHead>
   );
 
   return (
@@ -129,23 +152,23 @@ export default function BookingsTable({
       {/* Page Header */}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-lg font-bold text-slate-900">
-            Bookings List
-          </h2>
-          <p className="text-xs text-slate-500">
+          <h2 className="text-lg font-bold tracking-tight">Bookings List</h2>
+          <p className="text-xs text-muted-foreground">
             Reservations across all channels
           </p>
         </div>
 
-        <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs">
-          <span className="text-slate-500">
-            <strong className="text-slate-900">{filteredAndSorted.length}</strong>{' '}
+        <div className="flex items-center gap-3 rounded-xl border bg-card px-3.5 py-2 text-xs shadow-xs">
+          <span className="text-muted-foreground">
+            <strong className="text-foreground">
+              {filteredAndSorted.length}
+            </strong>{' '}
             bookings
           </span>
-          <span className="text-slate-300">|</span>
-          <span className="text-slate-500">
+          <Separator orientation="vertical" className="h-4" />
+          <span className="text-muted-foreground">
             Total:{' '}
-            <strong className="font-bold text-slate-900">
+            <strong className="font-bold text-foreground">
               {formatINR(totalFilteredRevenue)}
             </strong>
           </span>
@@ -153,208 +176,237 @@ export default function BookingsTable({
       </div>
 
       {/* Search & Filters Toolbar */}
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs">
-        <div className="relative min-w-[220px] flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search guest, booking ID, or room..."
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/15"
-          />
-        </div>
+      <Card className="py-3.5">
+        <CardContent className="flex flex-wrap items-center gap-3 px-4">
+          <div className="relative min-w-[220px] flex-1">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search guest, booking ID, or room..."
+              className="pl-9"
+            />
+          </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <select
-            value={channelFilter}
-            onChange={(e) => setChannelFilter(e.target.value)}
-            aria-label="Filter by Channel"
-            className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 focus:border-indigo-500 focus:bg-white focus:outline-none"
-          >
-            {CHANNEL_FILTER_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-
-          <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            aria-label="Filter by Booking Status"
-            className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 focus:border-indigo-500 focus:bg-white focus:outline-none"
-          >
-            {STATUS_FILTER_OPTIONS.map((status) => (
-              <option key={status} value={status}>
-                {status}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      {/* Data Table */}
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-        <div className="overflow-x-auto">
-          <table className="w-full divide-y divide-slate-200">
-            <thead className="bg-slate-50/80">
-              <tr>
-                <SortHeader label="Guest & ID" sortKey="guestName" />
-                <SortHeader label="Channel" sortKey="channel" />
-                <SortHeader label="Room & Stay" sortKey="roomNumber" />
-                <SortHeader label="Amount & Status" sortKey="amount" />
-                <th
-                  scope="col"
-                  className="whitespace-nowrap px-4 py-3 text-right text-[11px] font-semibold uppercase tracking-wider text-slate-500"
-                >
-                  Action
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 bg-white">
-              {filteredAndSorted.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="px-6 py-12 text-center">
-                    <BookOpenCheck className="mx-auto h-8 w-8 text-slate-300" />
-                    <p className="mt-2 text-sm font-semibold text-slate-700">
-                      No matching reservations found
-                    </p>
-                    <p className="text-xs text-slate-500">
-                      Try clearing your search query or switching channel filters.
-                    </p>
-                  </td>
-                </tr>
-              ) : (
-                filteredAndSorted.map((booking) => (
-                  <tr
-                    key={booking.id}
-                    className="transition-colors hover:bg-slate-50/90"
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Select value={channelFilter} onValueChange={setChannelFilter}>
+              <SelectTrigger
+                aria-label="Filter by Channel"
+                className="w-40 text-xs"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {CHANNEL_FILTER_OPTIONS.map((opt) => (
+                  <SelectItem
+                    key={opt.value}
+                    value={opt.value}
+                    className="text-xs"
                   >
-                    <td className="px-4 py-3.5 align-middle">
-                      <span className="inline-block rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wide text-slate-600">
-                        #{booking.id}
-                      </span>
-                      <div className="mt-1 max-w-[190px] truncate text-sm font-bold text-slate-900">
-                        {booking.guestName}
+                    {opt.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <Select value={statusFilter} onValueChange={setStatusFilter}>
+              <SelectTrigger
+                aria-label="Filter by Booking Status"
+                className="w-36 text-xs"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {STATUS_FILTER_OPTIONS.map((status) => (
+                  <SelectItem key={status} value={status} className="text-xs">
+                    {status}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Official shadcn/ui Data Table */}
+      <Card className="overflow-hidden py-0">
+        <Table>
+          <TableHeader className="bg-muted/50">
+            <TableRow>
+              <SortHead label="Guest & ID" sortKey="guestName" />
+              <SortHead label="Channel" sortKey="channel" />
+              <SortHead label="Room & Stay" sortKey="roomNumber" />
+              <SortHead label="Amount & Status" sortKey="amount" />
+              <TableHead className="whitespace-nowrap text-right text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Action
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {filteredAndSorted.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={5} className="px-6 py-12 text-center">
+                  <BookOpenCheck className="mx-auto size-8 text-muted-foreground/50" />
+                  <p className="mt-2 text-sm font-semibold">
+                    No matching reservations found
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Try clearing your search query or switching channel filters.
+                  </p>
+                  {(searchQuery ||
+                    channelFilter !== 'ALL' ||
+                    statusFilter !== 'All Statuses') && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="mt-3"
+                      onClick={() => {
+                        setSearchQuery('');
+                        setChannelFilter('ALL');
+                        setStatusFilter('All Statuses');
+                      }}
+                    >
+                      Clear Filters
+                    </Button>
+                  )}
+                </TableCell>
+              </TableRow>
+            ) : (
+              filteredAndSorted.map((booking) => (
+                <TableRow key={booking.id}>
+                  <TableCell className="py-3.5 align-middle">
+                    <Badge
+                      variant="secondary"
+                      className="rounded px-1.5 py-0 font-mono text-[10px] font-bold"
+                    >
+                      #{booking.id}
+                    </Badge>
+                    <div className="mt-1 max-w-[190px] truncate text-sm font-bold">
+                      {booking.guestName}
+                    </div>
+                    <div className="mt-0.5 flex items-center gap-1 whitespace-nowrap text-xs text-muted-foreground">
+                      <Phone className="size-3 shrink-0" />
+                      <span>{booking.phone}</span>
+                    </div>
+                  </TableCell>
+
+                  <TableCell className="whitespace-nowrap py-3.5 align-middle">
+                    <ChannelBadge
+                      channelKey={booking.channel}
+                      sourceLabel={
+                        booking.sourceLabel || CHANNELS[booking.channel]?.name
+                      }
+                      compact
+                    />
+                  </TableCell>
+
+                  <TableCell className="whitespace-nowrap py-3.5 align-middle">
+                    <button
+                      type="button"
+                      onClick={() => onSelectRoomByNumber(booking.roomNumber)}
+                      className="group text-left"
+                    >
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-sm font-bold text-primary group-hover:underline">
+                          Room {booking.roomNumber}
+                        </span>
+                        <Badge
+                          variant="secondary"
+                          className="rounded px-1.5 py-0 text-[10px]"
+                        >
+                          {booking.roomType === 'Premium Deluxe'
+                            ? 'Prem. Deluxe'
+                            : booking.roomType}
+                        </Badge>
                       </div>
-                      <div className="mt-0.5 flex items-center gap-1 whitespace-nowrap text-xs text-slate-500">
-                        <Phone className="h-3 w-3 shrink-0 text-slate-400" />
-                        <span>{booking.phone}</span>
-                      </div>
-                    </td>
-
-                    <td className="whitespace-nowrap px-4 py-3.5 align-middle">
-                      <ChannelBadge
-                        channelKey={booking.channel}
-                        sourceLabel={
-                          booking.sourceLabel || CHANNELS[booking.channel]?.name
-                        }
-                        compact
-                      />
-                    </td>
-
-                    <td className="whitespace-nowrap px-4 py-3.5 align-middle">
-                      <button
-                        type="button"
-                        onClick={() => onSelectRoomByNumber(booking.roomNumber)}
-                        className="group text-left"
-                      >
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-sm font-bold text-indigo-600 group-hover:underline">
-                            Room {booking.roomNumber}
-                          </span>
-                          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600">
-                            {booking.roomType === 'Premium Deluxe'
-                              ? 'Prem. Deluxe'
-                              : booking.roomType}
-                          </span>
-                        </div>
-                        <div className="mt-1 flex items-center gap-1 text-xs font-medium text-slate-600">
-                          <Calendar className="h-3 w-3 shrink-0 text-slate-400" />
-                          <span>
-                            {formatShortDate(booking.checkIn)} –{' '}
-                            {formatShortDate(booking.checkOut)}
-                          </span>
-                          <span className="text-slate-400">•</span>
-                          <span className="text-slate-500">
-                            {booking.nights}{' '}
-                            {booking.nights === 1 ? 'Night' : 'Nights'}
-                          </span>
-                        </div>
-                        <div className="mt-1.5">
-                          <PaymentStatusBadge status={booking.paymentStatus} />
-                        </div>
-                      </button>
-                    </td>
-
-                    <td className="whitespace-nowrap px-4 py-3.5 align-middle">
-                      <div className="text-sm font-bold text-slate-900">
-                        {formatINR(booking.amount)}
+                      <div className="mt-1 flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                        <Calendar className="size-3 shrink-0" />
+                        <span>
+                          {formatShortDate(booking.checkIn)} –{' '}
+                          {formatShortDate(booking.checkOut)}
+                        </span>
+                        <span>•</span>
+                        <span>
+                          {booking.nights}{' '}
+                          {booking.nights === 1 ? 'Night' : 'Nights'}
+                        </span>
                       </div>
                       <div className="mt-1.5">
-                        <BookingStatusBadge status={booking.status} />
+                        <PaymentStatusBadge status={booking.paymentStatus} />
                       </div>
-                    </td>
+                    </button>
+                  </TableCell>
 
-                    <td className="whitespace-nowrap px-4 py-3.5 text-right align-middle">
-                      <div className="inline-flex flex-col items-end gap-1.5">
-                        {booking.status === 'Confirmed' && (
-                          <button
-                            type="button"
-                            onClick={() => onCheckIn(booking.id)}
-                            className="inline-flex w-24 items-center justify-center gap-1 whitespace-nowrap rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white shadow-xs transition-colors hover:bg-emerald-700"
-                          >
-                            <LogIn className="h-3 w-3 shrink-0" />
-                            Check In
-                          </button>
-                        )}
+                  <TableCell className="whitespace-nowrap py-3.5 align-middle">
+                    <div className="text-sm font-bold">
+                      {formatINR(booking.amount)}
+                    </div>
+                    <div className="mt-1.5">
+                      <BookingStatusBadge status={booking.status} />
+                    </div>
+                  </TableCell>
 
-                        {booking.status === 'Checked-In' && (
-                          <button
-                            type="button"
-                            onClick={() => onCheckOut(booking.id)}
-                            className="inline-flex w-24 items-center justify-center gap-1 whitespace-nowrap rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-semibold text-rose-700 transition-colors hover:bg-rose-600 hover:text-white"
-                          >
-                            <LogOut className="h-3 w-3 shrink-0" />
-                            Check Out
-                          </button>
-                        )}
+                  <TableCell className="whitespace-nowrap py-3.5 text-right align-middle">
+                    <div className="inline-flex flex-col items-end gap-1.5">
+                      {booking.status === 'Confirmed' && (
+                        <Button
+                          size="xs"
+                          onClick={() => onCheckIn(booking.id)}
+                          className="w-24 gap-1 bg-emerald-600 text-white hover:bg-emerald-700"
+                        >
+                          <LogIn className="size-3 shrink-0" />
+                          Check In
+                        </Button>
+                      )}
 
-                        {booking.status !== 'Cancelled' ? (
-                          <button
-                            type="button"
-                            onClick={() => onGenerateBill(booking.id)}
-                            className="inline-flex w-24 items-center justify-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50/70 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 transition-colors hover:bg-indigo-600 hover:text-white"
-                            title="Generate Room Bill"
-                          >
-                            <Receipt className="h-3 w-3 shrink-0" />
-                            Bill
-                          </button>
-                        ) : (
-                          <span className="text-xs text-slate-400">—</span>
-                        )}
+                      {booking.status === 'Checked-In' && (
+                        <Button
+                          variant="outline"
+                          size="xs"
+                          onClick={() => onCheckOut(booking.id)}
+                          className="w-24 gap-1 border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-600 hover:text-white dark:border-rose-500/30 dark:bg-rose-950/50 dark:text-rose-300 dark:hover:bg-rose-600 dark:hover:text-white"
+                        >
+                          <LogOut className="size-3 shrink-0" />
+                          Check Out
+                        </Button>
+                      )}
 
-                        {booking.status === 'Confirmed' && (
-                          <button
-                            type="button"
-                            onClick={() => onCancelBooking(booking.id)}
-                            className="inline-flex w-24 items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-500 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
-                            title="Cancel Booking"
-                          >
-                            <XCircle className="h-3 w-3 shrink-0" />
-                            Cancel
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                      {booking.status !== 'Cancelled' ? (
+                        <Button
+                          variant="outline"
+                          size="xs"
+                          onClick={() => onGenerateBill(booking.id)}
+                          className="w-24 gap-1 border-primary/30 bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground"
+                          title="Generate Room Bill"
+                        >
+                          <Receipt className="size-3 shrink-0" />
+                          Bill
+                        </Button>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">—</span>
+                      )}
+
+                      {booking.status === 'Confirmed' && (
+                        <Button
+                          variant="outline"
+                          size="xs"
+                          onClick={() => onCancelBooking(booking.id)}
+                          className="w-24 gap-1 text-muted-foreground hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
+                          title="Cancel Booking"
+                        >
+                          <XCircle className="size-3 shrink-0" />
+                          Cancel
+                        </Button>
+                      )}
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </Card>
     </div>
   );
 }
