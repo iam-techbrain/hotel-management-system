@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
   listRooms,
   getRoomByNumber,
+  createRoom,
   updateRoomStatus,
 } from '../models/roomModel.js';
 
@@ -13,6 +14,28 @@ router.get('/', async (_req, res) => {
     res.json(rooms);
   } catch (err) {
     res.status(500).json({ error: err.message });
+  }
+});
+
+router.post('/', async (req, res) => {
+  try {
+    const { number, floor, type, pricePerNight } = req.body;
+    if (!number || !floor || !type) {
+      return res.status(400).json({
+        error: 'number, floor, and type are required',
+      });
+    }
+    const created = await createRoom({
+      number,
+      floor,
+      type,
+      pricePerNight,
+      status: req.body.status,
+      housekeepingNote: req.body.housekeepingNote,
+    });
+    res.status(201).json(created);
+  } catch (err) {
+    res.status(err.status || 500).json({ error: err.message });
   }
 });
 

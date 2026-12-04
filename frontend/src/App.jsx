@@ -57,6 +57,7 @@ export default function App() {
   const [isInitialLoading, setIsInitialLoading] = useState(true);
 
   const [rooms, setRooms] = useState(INITIAL_ROOMS);
+  const [customFloors, setCustomFloors] = useState([]);
   const [bookings, setBookings] = useState(INITIAL_BOOKINGS);
   const [staff, setStaff] = useState(INITIAL_STAFF);
   const [monthlyAttendance, setMonthlyAttendance] = useState(
@@ -129,6 +130,11 @@ export default function App() {
 
   const availableRooms = useMemo(
     () => rooms.filter((r) => r.status === 'Available' && r.type !== 'Hall'),
+    [rooms]
+  );
+
+  const hallRooms = useMemo(
+    () => rooms.filter((r) => r.type === 'Hall'),
     [rooms]
   );
 
@@ -371,6 +377,7 @@ export default function App() {
 
   const handleCreateHallBooking = async (payload) => {
     const randomNum = Math.floor(2100 + Math.random() * 7800);
+    const targetHallNum = payload.roomNumber || '101';
     const localEvent = {
       id: `HALL-${randomNum}`,
       guestName: payload.organizerName,
@@ -378,7 +385,7 @@ export default function App() {
       email: '',
       channel: 'DIRECT',
       sourceLabel: payload.sourceLabel || 'Walk-in',
-      roomNumber: '101',
+      roomNumber: targetHallNum,
       roomType: 'Hall',
       bookingKind: 'hall',
       eventName: payload.eventName,
@@ -425,7 +432,7 @@ export default function App() {
     setBookings((prev) => [createdBooking, ...prev]);
     setRooms((prev) =>
       prev.map((r) =>
-        r.number === '101'
+        r.number === targetHallNum
           ? {
               ...r,
               status: payload.eventDate === '2026-12-04' ? 'Occupied' : 'Reserved',
@@ -435,20 +442,72 @@ export default function App() {
       )
     );
     toast.success(
-      `Hall (Room 101) booked for "${payload.eventName}" (${payload.eventType})!`
+      `Hall (Room ${targetHallNum}) booked for "${payload.eventName}" (${payload.eventType})!`
     );
+  };
+
+  const handleAddFloor = (floorName) => {
+    const trimmed = String(floorName || '').trim();
+    if (!trimmed) return;
+    setCustomFloors((prev) =>
+      prev.includes(trimmed) ? prev : [...prev, trimmed]
+    );
+    toast.success(`Floor "${trimmed}" added to filter & room options.`);
+  };
+
+  const handleCreateRoom = async (payload) => {
+    const cleanNum = String(payload.number || '').trim();
+    if (rooms.some((r) => r.number === cleanNum)) {
+      toast.error(`Room ${cleanNum} already exists.`);
+      return false;
+    }
+    const localRoom = {
+      id: cleanNum,
+      number: cleanNum,
+      floor: payload.floor.trim(),
+      type: payload.type,
+      pricePerNight: Number(payload.pricePerNight) || 1000,
+      status: payload.status || 'Available',
+      housekeepingNote: payload.housekeepingNote?.trim() || '',
+    };
+
+    let created = localRoom;
+    try {
+      created = await hotelApi.createRoom(localRoom);
+    } catch (err) {
+      if (String(err.message || '').includes('already exists')) {
+        toast.error(err.message);
+        return false;
+      }
+      // Keep optimistic local room when offline
+    }
+
+    setRooms((prev) =>
+      [...prev, created].sort((a, b) => a.number.localeCompare(b.number))
+    );
+    setCustomFloors((prev) =>
+      prev.includes(created.floor) ? prev : [...prev, created.floor]
+    );
+    toast.success(
+      `${created.type === 'Hall' ? 'Banquet Hall' : 'Room'} ${created.number} added on ${created.floor}.`
+    );
+    return true;
   };
 
   const handleOpenBookFromDrawer = (roomNumber) => {
     setSelectedRoomNumber(null);
-    setBookingModalMode(roomNumber === '101' ? 'hall' : 'room');
-    setPreselectedRoomForBooking(roomNumber === '101' ? '' : roomNumber);
+    const targetRoom = rooms.find((r) => r.number === roomNumber);
+    const isHall = targetRoom?.type === 'Hall' || roomNumber === '101';
+    setBookingModalMode(isHall ? 'hall' : 'room');
+    setPreselectedRoomForBooking(roomNumber);
     setIsNewBookingOpen(true);
   };
 
-  const handleOpenHallBooking = () => {
+  const handleOpenHallBooking = (hallRoomNumber = '') => {
     setBookingModalMode('hall');
-    setPreselectedRoomForBooking('');
+    setPreselectedRoomForBooking(
+      typeof hallRoomNumber === 'string' ? hallRoomNumber : ''
+    );
     setIsNewBookingOpen(true);
   };
 
@@ -822,8 +881,11 @@ export default function App() {
             <RoomGrid
               rooms={rooms}
               bookings={bookings}
+              customFloors={customFloors}
               onSelectRoom={(room) => setSelectedRoomNumber(room.number)}
               onOpenHallBooking={handleOpenHallBooking}
+              onAddRoom={handleCreateRoom}
+              onAddFloor={handleAddFloor}
             />
           )}
 
@@ -938,6 +1000,7 @@ export default function App() {
           setPreselectedRoomForBooking('');
         }}
         availableRooms={availableRooms}
+        hallRooms={hallRooms}
         preselectedRoomNumber={preselectedRoomForBooking}
         initialMode={bookingModalMode}
         onCreateBooking={handleCreateWalkInBooking}

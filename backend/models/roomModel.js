@@ -24,6 +24,34 @@ export async function getRoomByNumber(number) {
   return mapRoom(queryOne(db, 'SELECT * FROM rooms WHERE number = ?', [number]));
 }
 
+export async function createRoom(data) {
+  const db = await getDb();
+  const number = String(data.number || '').trim();
+  const existing = await getRoomByNumber(number);
+  if (existing) {
+    const err = new Error(`Room ${number} already exists`);
+    err.status = 409;
+    throw err;
+  }
+
+  runQuery(
+    db,
+    `INSERT INTO rooms (id, number, floor, type, price_per_night, status, housekeeping_note)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    [
+      number,
+      number,
+      String(data.floor || '').trim(),
+      String(data.type || 'Deluxe').trim(),
+      Number(data.pricePerNight) || 1000,
+      data.status || 'Available',
+      String(data.housekeepingNote || '').trim(),
+    ]
+  );
+
+  return getRoomByNumber(number);
+}
+
 export async function updateRoomStatus(number, status, housekeepingNote) {
   const db = await getDb();
   const existing = await getRoomByNumber(number);

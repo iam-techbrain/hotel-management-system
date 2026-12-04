@@ -79,8 +79,32 @@
     "/api/rooms": {
       "get": {
         "tags": ["Rooms"],
-        "summary": "List all guest rooms",
+        "summary": "List all guest rooms & banquet halls",
         "responses": { "200": { "description": "Array of rooms" } }
+      },
+      "post": {
+        "tags": ["Rooms"],
+        "summary": "Add a new room or Banquet Hall (on any existing or new floor)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["number", "floor", "type"],
+                "properties": {
+                  "number": { "type": "string", "example": "601" },
+                  "floor": { "type": "string", "example": "6th Floor" },
+                  "type": { "type": "string", "example": "Hall" },
+                  "pricePerNight": { "type": "integer", "example": 45000 },
+                  "status": { "type": "string", "example": "Available" },
+                  "housekeepingNote": { "type": "string", "example": "Rooftop Banquet Hall" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "201": { "description": "Created room" } }
       }
     },
     "/api/rooms/{number}": {

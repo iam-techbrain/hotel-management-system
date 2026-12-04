@@ -54,6 +54,11 @@ export const hotelApi = {
   getHealth: () => request('/health'),
 
   getRooms: () => request('/rooms'),
+  createRoom: (payload) =>
+    request('/rooms', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
   updateRoomStatus: (number, status, housekeepingNote) =>
     request(`/rooms/${encodeURIComponent(number)}/status`, {
       method: 'PATCH',

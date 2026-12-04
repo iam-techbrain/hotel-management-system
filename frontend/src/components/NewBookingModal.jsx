@@ -114,6 +114,7 @@ export default function NewBookingModal({
   isOpen,
   onClose,
   availableRooms,
+  hallRooms = [],
   preselectedRoomNumber,
   initialMode = 'room',
   onCreateBooking,
@@ -134,6 +135,7 @@ export default function NewBookingModal({
   const [notes, setNotes] = useState('');
 
   // Banquet Hall (Marriage / Birthday) booking state — 2 hosts details
+  const [hallRoomNumber, setHallRoomNumber] = useState('101');
   const [eventName, setEventName] = useState('');
   const [eventType, setEventType] = useState(BANQUET_HALL.eventTypes[0]);
   const [hallSourceLabel, setHallSourceLabel] = useState('Walk-in');
@@ -164,6 +166,12 @@ export default function NewBookingModal({
           ? preselectedRoomNumber
           : availableRooms[0]?.number || '';
       setRoomNumber(initialRoom);
+      const initialHall =
+        preselectedRoomNumber &&
+        hallRooms.some((h) => h.number === preselectedRoomNumber)
+          ? hallRooms.find((h) => h.number === preselectedRoomNumber)
+          : hallRooms[0];
+      setHallRoomNumber(initialHall?.number || '101');
       setCheckIn(TODAY_ISO);
       setCheckOut('2026-12-06');
       setCheckInTime('12:00 PM');
@@ -185,7 +193,9 @@ export default function NewBookingModal({
       setHallStartTime('18:00');
       setHallEndTime('23:30');
       setExpectedGuests(150);
-      setHallAmount(BANQUET_HALL.baseRatePerEvent);
+      setHallAmount(
+        initialHall?.pricePerNight || BANQUET_HALL.baseRatePerEvent
+      );
       setHallConcession('');
       setHallPaymentStatus('Paid');
       setHallNotes('');
@@ -374,6 +384,7 @@ export default function NewBookingModal({
     }));
 
     onCreateHallBooking({
+      roomNumber: hallRoomNumber || '101',
       eventName: eventName.trim(),
       eventType,
       organizerName: hostDetails[0].name,
@@ -451,6 +462,35 @@ export default function NewBookingModal({
                 <AlertCircle className="size-4" />
                 <AlertDescription className="text-xs">{error}</AlertDescription>
               </Alert>
+            )}
+
+            {hallRooms.length > 1 && (
+              <div className="space-y-1.5">
+                <Label htmlFor="select-hall-room" className="text-xs">
+                  Select Banquet Hall
+                </Label>
+                <Select
+                  value={hallRoomNumber}
+                  onValueChange={(val) => {
+                    setHallRoomNumber(val);
+                    const found = hallRooms.find((h) => h.number === val);
+                    if (found?.pricePerNight) {
+                      setHallAmount(found.pricePerNight);
+                    }
+                  }}
+                >
+                  <SelectTrigger id="select-hall-room" className="w-full text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {hallRooms.map((h) => (
+                      <SelectItem key={h.number} value={h.number} className="text-xs">
+                        Room {h.number} ({h.floor}) — {formatINR(h.pricePerNight)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             )}
 
             {availableRooms.length === 0 ? (
@@ -891,6 +931,35 @@ export default function NewBookingModal({
                 <AlertCircle className="size-4" />
                 <AlertDescription className="text-xs">{error}</AlertDescription>
               </Alert>
+            )}
+
+            {hallRooms.length > 1 && (
+              <div className="space-y-1.5">
+                <Label htmlFor="select-hall-room" className="text-xs">
+                  Select Banquet Hall
+                </Label>
+                <Select
+                  value={hallRoomNumber}
+                  onValueChange={(val) => {
+                    setHallRoomNumber(val);
+                    const found = hallRooms.find((h) => h.number === val);
+                    if (found?.pricePerNight) {
+                      setHallAmount(found.pricePerNight);
+                    }
+                  }}
+                >
+                  <SelectTrigger id="select-hall-room" className="w-full text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {hallRooms.map((h) => (
+                      <SelectItem key={h.number} value={h.number} className="text-xs">
+                        Room {h.number} ({h.floor}) — {formatINR(h.pricePerNight)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             )}
 
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
