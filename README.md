@@ -1,14 +1,12 @@
 # Hotel Delta Dream — Hotel Management & Channel Manager
 
-A modern Property Management System (PMS) and OTA Channel Manager built with React, Vite, Tailwind CSS v4, and the official `shadcn/ui` component library. Designed for front-desk operations, multi-channel reservation tracking, room and banquet hall inventory, guest ID verification, and GST invoicing.
+A full-stack Property Management System (PMS) and OTA Channel Manager built with React, Vite, Tailwind CSS v4, official `shadcn/ui`, Node.js/Express, and SQLite. Runs as a unified single-container monorepo where the Express backend serves both the REST API and the compiled React frontend on a single port (`5000`, mapped to `5001` in Docker).
 
 ## Tech Stack
 
-- **Frontend:** React 18, Vite 6
-- **UI Library:** Official `shadcn/ui` (Radix UI primitives, CVA, Sonner toasts)
-- **Styling & Theme:** Tailwind CSS v4 (`@tailwindcss/vite`), `tw-animate-css`, `next-themes` (Light / Dark / System modes)
-- **Icons & Charts:** `lucide-react`, `recharts`
-- **Containerization:** Docker, Docker Compose, Nginx 1.27 Alpine
+- **Frontend:** React 18, Vite 6, Tailwind CSS v4 (`@tailwindcss/vite`), official `shadcn/ui` (Radix UI, CVA, Sonner toasts), `next-themes`, `lucide-react`, `recharts`
+- **Backend:** Node.js, Express 4, SQLite (`sql.js` persisted to `backend/data/hotel.db`), OpenAPI/Swagger JSON
+- **Containerization:** Single-container Docker setup (`Dockerfile`, `docker-compose.yml`, port `5001:5000`)
 
 ## Key Features
 
@@ -37,23 +35,43 @@ A modern Property Management System (PMS) and OTA Channel Manager built with Rea
   - Hospitality KPIs: ADR, RevPAR, Direct Booking Share, and blended OTA Commissions.
   - 7-Day Revenue Split (Bar Chart) and 7-Day Occupancy Velocity (Area Chart).
   - Channel Net Settlement ledger, Room Category Performance, and CSV export.
-- **Staff Auth, Profile, Settings & Theme:**
-  - Staff Sign-In screen with custom name, role, shift, and Staff ID.
-  - Profile and PMS Settings dialogs (Theme switcher, 2-way OTA sync toggle, default GST toggle, alert preferences, and standard check-out time).
+- **Express + SQLite REST API:**
+  - Persistent SQLite database (`backend/data/hotel.db`) with automatic seeding (`backend/seed.js`).
+  - API endpoints for rooms, bookings, banquet hall bookings, staff sign-in, health check (`/api/health`), and OpenAPI specification (`/api/docs`).
 
 ## Project Structure
 
 ```text
 hotel-managment-system/
+├── .dockerignore
+├── .env.example
 ├── docker-compose.yml
+├── Dockerfile
 ├── README.md
+├── backend/
+│   ├── .gitignore
+│   ├── database.js
+│   ├── package.json
+│   ├── seed.js
+│   ├── server.js
+│   ├── swagger.json
+│   ├── data/
+│   │   └── .gitkeep
+│   ├── models/
+│   │   ├── bookingModel.js
+│   │   ├── hallModel.js
+│   │   └── roomModel.js
+│   ├── routes/
+│   │   ├── authRoutes.js
+│   │   ├── bookingRoutes.js
+│   │   ├── hallRoutes.js
+│   │   └── roomRoutes.js
+│   └── utils/
+│       └── seedData.js
 └── frontend/
     ├── components.json
-    ├── Dockerfile
-    ├── Dockerfile.dev
     ├── index.html
     ├── jsconfig.json
-    ├── nginx.conf
     ├── package.json
     ├── vite.config.js
     └── src/
@@ -62,6 +80,8 @@ hotel-managment-system/
         ├── main.jsx
         ├── hooks/
         │   └── use-mobile.js
+        ├── lib/
+        │   └── api.js
         ├── data/
         │   └── mockHotelData.js
         └── components/
@@ -84,49 +104,55 @@ hotel-managment-system/
 
 ## Local Development (Without Docker)
 
+### 1. Start Backend Server (Port 5000)
+
+```powershell
+cd backend
+npm install
+npm run seed
+npm run dev
+```
+
+### 2. Start Frontend Dev Server (Port 6001)
+
 ```powershell
 cd frontend
 npm install
 npm run dev
 ```
 
-Open: `http://localhost:6001` (or the Vite port shown in terminal)
+Open: `http://localhost:6001` (Vite proxies `/api` requests to `http://127.0.0.1:5000`).
 
-### Production Build & Preview
+### 3. Production Build Served by Express (Port 5000)
 
 ```powershell
 cd frontend
 npm run build
-npm run preview
+cd ..\backend
+npm start
 ```
 
-## Docker Commands
+Open: `http://localhost:5000`
 
-### 1. Production Build & Run (Port 3000)
+## Docker Commands (Single-Container Setup)
+
+### 1. Build & Run Production Container (Port 5001 -> 5000)
 
 ```powershell
 docker compose up --build -d
 ```
 
-Open: `http://localhost:3000`
+Open: `http://localhost:5001`
 
-### 2. Development Mode with Hot Reload (Port 6001)
-
-```powershell
-docker compose --profile dev up --build
-```
-
-Open: `http://localhost:6001`
-
-### 3. Check Container Status & Health
+### 2. Check Container Status & Health
 
 ```powershell
 docker compose ps
 docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
-docker inspect --format "{{.State.Health.Status}}" hotel-delta-dream-frontend
+docker inspect --format "{{.State.Health.Status}}" hotel-delta-dream
 ```
 
-### 4. View Logs, Restart & Stop
+### 3. View Logs, Restart & Stop
 
 ```powershell
 docker compose logs -f

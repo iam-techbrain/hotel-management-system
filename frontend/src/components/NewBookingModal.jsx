@@ -42,7 +42,21 @@ import {
   calculateNights,
 } from '@/data/mockHotelData';
 
-const BOOKING_SOURCES = ['Walk-in', 'Phone Call', 'Corporate'];
+const BOOKING_SOURCES = [
+  'Walk-in',
+  'Phone Call',
+  'Corporate',
+  'MakeMyTrip',
+  'Agoda',
+  'Goibibo',
+  'Booking.com',
+];
+const HALL_SOURCES = [
+  'Walk-in',
+  'Phone Call',
+  'Corporate',
+  'Wedding Planner / Referral',
+];
 const ID_PROOF_TYPES = [
   'Aadhaar Card',
   'Voter ID',
@@ -55,6 +69,38 @@ const TIME_SLOTS = [
   'Afternoon (12:00 PM – 4:30 PM)',
   'Evening (6:00 PM – 11:30 PM)',
   'Full Day (9:00 AM – 11:30 PM)',
+  'Custom Time (Start – End)',
+];
+const CUSTOM_SLOT_VALUE = 'Custom Time (Start – End)';
+
+function formatTime12h(hhmm) {
+  if (!hhmm || !hhmm.includes(':')) return hhmm || '';
+  const [hStr, mStr] = hhmm.split(':');
+  const h24 = parseInt(hStr, 10);
+  if (Number.isNaN(h24)) return hhmm;
+  const period = h24 >= 12 ? 'PM' : 'AM';
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  return `${String(h12).padStart(2, '0')}:${mStr} ${period}`;
+}
+
+function extractSlotTimes(slotStr) {
+  const inside = slotStr.split('(')[1]?.replace(')', '') || '';
+  const parts = inside.split('–').map((s) => s.trim());
+  return {
+    start: parts[0] || '06:00 PM',
+    end: parts[1] || '11:30 PM',
+  };
+}
+const CHECK_TIMES = [
+  '09:00 AM',
+  '10:00 AM',
+  '11:00 AM',
+  '12:00 PM',
+  '01:00 PM',
+  '02:00 PM',
+  '03:00 PM',
+  '06:00 PM',
+  '08:00 PM',
 ];
 
 const createEmptyGuest = () => ({
@@ -79,19 +125,28 @@ export default function NewBookingModal({
   const [roomNumber, setRoomNumber] = useState('');
   const [checkIn, setCheckIn] = useState(TODAY_ISO);
   const [checkOut, setCheckOut] = useState('2026-12-06');
+  const [checkInTime, setCheckInTime] = useState('12:00 PM');
+  const [checkOutTime, setCheckOutTime] = useState('11:00 AM');
   const [sourceLabel, setSourceLabel] = useState('Walk-in');
   const [paymentStatus, setPaymentStatus] = useState('Paid');
   const [guests, setGuests] = useState([createEmptyGuest()]);
   const [concession, setConcession] = useState('');
   const [notes, setNotes] = useState('');
 
-  // Banquet Hall (Marriage / Birthday) booking state
+  // Banquet Hall (Marriage / Birthday) booking state — 2 hosts details
   const [eventName, setEventName] = useState('');
   const [eventType, setEventType] = useState(BANQUET_HALL.eventTypes[0]);
-  const [organizerName, setOrganizerName] = useState('');
-  const [hallPhone, setHallPhone] = useState('');
-  const [eventDate, setEventDate] = useState('2026-12-06');
+  const [hallSourceLabel, setHallSourceLabel] = useState('Walk-in');
+  const [hallHosts, setHallHosts] = useState([
+    createEmptyGuest(),
+    createEmptyGuest(),
+  ]);
+  const [eventDate, setEventDate] = useState(TODAY_ISO);
+  const [hasHallEndDate, setHasHallEndDate] = useState(false);
+  const [eventEndDate, setEventEndDate] = useState(TODAY_ISO);
   const [timeSlot, setTimeSlot] = useState(TIME_SLOTS[2]);
+  const [hallStartTime, setHallStartTime] = useState('18:00');
+  const [hallEndTime, setHallEndTime] = useState('23:30');
   const [expectedGuests, setExpectedGuests] = useState(150);
   const [hallAmount, setHallAmount] = useState(BANQUET_HALL.baseRatePerEvent);
   const [hallConcession, setHallConcession] = useState('');
@@ -111,6 +166,8 @@ export default function NewBookingModal({
       setRoomNumber(initialRoom);
       setCheckIn(TODAY_ISO);
       setCheckOut('2026-12-06');
+      setCheckInTime('12:00 PM');
+      setCheckOutTime('11:00 AM');
       setSourceLabel('Walk-in');
       setPaymentStatus('Paid');
       setGuests([createEmptyGuest()]);
@@ -119,10 +176,14 @@ export default function NewBookingModal({
 
       setEventName('');
       setEventType(BANQUET_HALL.eventTypes[0]);
-      setOrganizerName('');
-      setHallPhone('');
-      setEventDate('2026-12-06');
+      setHallSourceLabel('Walk-in');
+      setHallHosts([createEmptyGuest(), createEmptyGuest()]);
+      setEventDate(TODAY_ISO);
+      setHasHallEndDate(false);
+      setEventEndDate(TODAY_ISO);
       setTimeSlot(TIME_SLOTS[2]);
+      setHallStartTime('18:00');
+      setHallEndTime('23:30');
       setExpectedGuests(150);
       setHallAmount(BANQUET_HALL.baseRatePerEvent);
       setHallConcession('');
@@ -132,6 +193,12 @@ export default function NewBookingModal({
       setError('');
     }
   }, [isOpen, preselectedRoomNumber, availableRooms, initialMode]);
+
+  const updateHallHost = (index, field, value) => {
+    setHallHosts((prev) =>
+      prev.map((h, i) => (i === index ? { ...h, [field]: value } : h))
+    );
+  };
 
   const guestsCount = guests.length;
 
@@ -239,6 +306,8 @@ export default function NewBookingModal({
       phone: primaryGuest.phone.trim(),
       checkIn,
       checkOut,
+      checkInTime,
+      checkOutTime,
       nights,
       guestsCount: guests.length,
       guestDetails,
@@ -255,25 +324,67 @@ export default function NewBookingModal({
   const handleHallSubmit = (e) => {
     e.preventDefault();
     if (!eventName.trim()) {
-      setError('Please enter an event title.');
+      setError('Please enter an event title (e.g. Rohan & Anjali Wedding Sangeet).');
       return;
     }
-    if (!organizerName.trim() || !hallPhone.trim()) {
-      setError('Please enter host/organizer name and contact phone.');
-      return;
+
+    for (let i = 0; i < hallHosts.length; i += 1) {
+      const h = hallHosts[i];
+      if (!h.name.trim()) {
+        setError(`Please enter Person ${i + 1} full name.`);
+        return;
+      }
+      if (!h.phone.trim()) {
+        setError(`Please enter contact phone number for Person ${i + 1}.`);
+        return;
+      }
+      if (!h.idNumber.trim()) {
+        setError(`Please enter ${h.idType} number for Person ${i + 1}.`);
+        return;
+      }
     }
+
     if ((Number(hallConcession) || 0) > baseHallAmount) {
       setError('Concession cannot exceed the hall package amount.');
       return;
     }
 
+    const effectiveEndDate =
+      hasHallEndDate && eventEndDate >= eventDate ? eventEndDate : eventDate;
+    if (hasHallEndDate && eventEndDate < eventDate) {
+      setError('Hall end date cannot be before start date.');
+      return;
+    }
+
+    const isCustomTime = timeSlot === CUSTOM_SLOT_VALUE;
+    const formattedStart = formatTime12h(hallStartTime);
+    const formattedEnd = formatTime12h(hallEndTime);
+    const resolvedTimeSlot = isCustomTime
+      ? `Custom (${formattedStart} – ${formattedEnd})`
+      : timeSlot;
+    const slotTimes = isCustomTime
+      ? { start: formattedStart, end: formattedEnd }
+      : extractSlotTimes(timeSlot);
+
+    const hostDetails = hallHosts.map((h) => ({
+      name: h.name.trim(),
+      phone: h.phone.trim(),
+      idType: h.idType,
+      idNumber: h.idNumber.trim(),
+    }));
+
     onCreateHallBooking({
       eventName: eventName.trim(),
       eventType,
-      organizerName: organizerName.trim(),
-      phone: hallPhone.trim(),
+      organizerName: hostDetails[0].name,
+      phone: hostDetails[0].phone,
+      sourceLabel: hallSourceLabel,
+      hostDetails,
       eventDate,
-      timeSlot,
+      eventEndDate: effectiveEndDate,
+      checkInTime: slotTimes.start,
+      checkOutTime: slotTimes.end,
+      timeSlot: resolvedTimeSlot,
       expectedGuests: Number(expectedGuests) || 100,
       baseAmount: baseHallAmount || BANQUET_HALL.baseRatePerEvent,
       concession: appliedHallConcession,
@@ -387,12 +498,26 @@ export default function NewBookingModal({
                       <Calendar className="size-3 text-muted-foreground" />
                       <span>Check-in Date</span>
                     </Label>
-                    <Input
-                      id="checkin-date"
-                      type="date"
-                      value={checkIn}
-                      onChange={(e) => setCheckIn(e.target.value)}
-                    />
+                    <div className="flex gap-2">
+                      <Input
+                        id="checkin-date"
+                        type="date"
+                        value={checkIn}
+                        onChange={(e) => setCheckIn(e.target.value)}
+                      />
+                      <Select value={checkInTime} onValueChange={setCheckInTime}>
+                        <SelectTrigger className="w-28 text-xs">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {CHECK_TIMES.map((t) => (
+                            <SelectItem key={t} value={t} className="text-xs">
+                              {t}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
                   </div>
 
                   <div className="space-y-1.5">
@@ -403,13 +528,30 @@ export default function NewBookingModal({
                       <Calendar className="size-3 text-muted-foreground" />
                       <span>Check-out Date</span>
                     </Label>
-                    <Input
-                      id="checkout-date"
-                      type="date"
-                      value={checkOut}
-                      min={checkIn}
-                      onChange={(e) => setCheckOut(e.target.value)}
-                    />
+                    <div className="flex gap-2">
+                      <Input
+                        id="checkout-date"
+                        type="date"
+                        value={checkOut}
+                        min={checkIn}
+                        onChange={(e) => setCheckOut(e.target.value)}
+                      />
+                      <Select
+                        value={checkOutTime}
+                        onValueChange={setCheckOutTime}
+                      >
+                        <SelectTrigger className="w-28 text-xs">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {CHECK_TIMES.map((t) => (
+                            <SelectItem key={t} value={t} className="text-xs">
+                              {t}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
                   </div>
                 </div>
 
@@ -451,7 +593,7 @@ export default function NewBookingModal({
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="Paid" className="text-xs">
-                          Paid
+                          Paid (Online / Cash)
                         </SelectItem>
                         <SelectItem value="Pay at Hotel" className="text-xs">
                           Pay at Hotel
@@ -780,68 +922,107 @@ export default function NewBookingModal({
                   required
                   value={eventName}
                   onChange={(e) => setEventName(e.target.value)}
-                  placeholder="Enter event title"
+                  placeholder="e.g. Rohan & Anjali Wedding Sangeet"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="organizer-name" className="text-xs">
-                  Host / Organizer Name *
-                </Label>
-                <Input
-                  id="organizer-name"
-                  type="text"
-                  required
-                  value={organizerName}
-                  onChange={(e) => setOrganizerName(e.target.value)}
-                  placeholder="Enter organizer name"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label
-                  htmlFor="hall-phone"
-                  className="flex items-center gap-1 text-xs"
-                >
-                  <Phone className="size-3 text-muted-foreground" />
-                  <span>Contact Phone *</span>
-                </Label>
-                <Input
-                  id="hall-phone"
-                  type="tel"
-                  required
-                  value={hallPhone}
-                  onChange={(e) => setHallPhone(e.target.value)}
-                  placeholder="Enter phone number"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label
-                  htmlFor="event-date"
-                  className="flex items-center gap-1 text-xs"
-                >
-                  <Calendar className="size-3 text-muted-foreground" />
-                  <span>Event Date</span>
-                </Label>
+              <div className="space-y-2 rounded-lg border bg-muted/20 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <Label
+                    htmlFor="event-date"
+                    className="flex items-center gap-1 text-xs"
+                  >
+                    <Calendar className="size-3 text-muted-foreground" />
+                    <span>{hasHallEndDate ? 'Start Date' : 'Event Date'}</span>
+                  </Label>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEventDate(TODAY_ISO);
+                        if (eventEndDate < TODAY_ISO) {
+                          setEventEndDate(TODAY_ISO);
+                        }
+                      }}
+                      className="text-[11px] font-semibold text-primary hover:underline"
+                    >
+                      {eventDate === TODAY_ISO ? 'Today' : 'Set Today'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!hasHallEndDate) {
+                          setHasHallEndDate(true);
+                          if (eventEndDate < eventDate) {
+                            setEventEndDate(eventDate);
+                          }
+                        } else {
+                          setHasHallEndDate(false);
+                          setEventEndDate(eventDate);
+                        }
+                      }}
+                      className="rounded border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary hover:bg-primary/20"
+                    >
+                      {hasHallEndDate ? 'Single Day ×' : '+ End Date'}
+                    </button>
+                  </div>
+                </div>
                 <Input
                   id="event-date"
                   type="date"
                   value={eventDate}
-                  onChange={(e) => setEventDate(e.target.value)}
+                  onChange={(e) => {
+                    const nextStart = e.target.value;
+                    setEventDate(nextStart);
+                    if (eventEndDate < nextStart) {
+                      setEventEndDate(nextStart);
+                    }
+                  }}
                 />
+                {hasHallEndDate && (
+                  <div className="space-y-1 pt-1">
+                    <Label
+                      htmlFor="event-end-date"
+                      className="text-[11px] text-muted-foreground"
+                    >
+                      End Date
+                    </Label>
+                    <Input
+                      id="event-end-date"
+                      type="date"
+                      value={eventEndDate}
+                      min={eventDate}
+                      onChange={(e) => setEventEndDate(e.target.value)}
+                    />
+                  </div>
+                )}
               </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="time-slot" className="text-xs">
-                  Hall Time Slot
-                </Label>
+              <div className="space-y-2 rounded-lg border bg-muted/20 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                  <Label htmlFor="time-slot" className="text-xs">
+                    Hall Time Slot
+                  </Label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setTimeSlot((prev) =>
+                        prev === CUSTOM_SLOT_VALUE
+                          ? TIME_SLOTS[2]
+                          : CUSTOM_SLOT_VALUE
+                      )
+                    }
+                    className="rounded border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary hover:bg-primary/20"
+                  >
+                    {timeSlot === CUSTOM_SLOT_VALUE
+                      ? 'Use Preset ×'
+                      : '+ Custom Time'}
+                  </button>
+                </div>
                 <Select value={timeSlot} onValueChange={setTimeSlot}>
-                  <SelectTrigger id="time-slot" className="w-full text-xs">
+                  <SelectTrigger id="time-slot" className="w-full bg-background text-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -852,7 +1033,193 @@ export default function NewBookingModal({
                     ))}
                   </SelectContent>
                 </Select>
+                {timeSlot === CUSTOM_SLOT_VALUE && (
+                  <div className="grid grid-cols-2 gap-2 pt-1">
+                    <div className="space-y-1">
+                      <Label
+                        htmlFor="hall-start-time"
+                        className="text-[11px] text-muted-foreground"
+                      >
+                        Start Time
+                      </Label>
+                      <Input
+                        id="hall-start-time"
+                        type="time"
+                        value={hallStartTime}
+                        onChange={(e) => setHallStartTime(e.target.value)}
+                        className="h-8 bg-background text-xs"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label
+                        htmlFor="hall-end-time"
+                        className="text-[11px] text-muted-foreground"
+                      >
+                        End Time
+                      </Label>
+                      <Input
+                        id="hall-end-time"
+                        type="time"
+                        value={hallEndTime}
+                        onChange={(e) => setHallEndTime(e.target.value)}
+                        className="h-8 bg-background text-xs"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="hall-source" className="text-xs">
+                Booking Source (Kese Aaya)
+              </Label>
+              <Select
+                value={hallSourceLabel}
+                onValueChange={setHallSourceLabel}
+              >
+                <SelectTrigger id="hall-source" className="w-full text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {HALL_SOURCES.map((src) => (
+                    <SelectItem key={src} value={src} className="text-xs">
+                      {src}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Hall Host Details — 2 Persons with ID Proof */}
+            <div className="space-y-3 rounded-xl border bg-muted/30 p-3.5">
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-1.5 text-xs font-semibold">
+                  <IdCard className="size-3.5 text-primary" />
+                  <span>Hall Host &amp; Co-Host Details (2 Persons)</span>
+                </span>
+                <Badge variant="secondary" className="text-[11px]">
+                  2 / 2 Contacts
+                </Badge>
+              </div>
+
+              {hallHosts.map((host, idx) => {
+                const personNum = idx + 1;
+                return (
+                  <div
+                    key={personNum}
+                    className="space-y-2.5 rounded-lg border bg-background p-3"
+                  >
+                    <div className="text-[11px] font-semibold text-muted-foreground">
+                      {personNum === 1
+                        ? 'Person 1 (Primary Host / Organizer)'
+                        : 'Person 2 (Co-Host / Family Contact)'}
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                      <div className="space-y-1">
+                        <Label
+                          htmlFor={`hall-host-${personNum}-name`}
+                          className="text-[11px]"
+                        >
+                          Full Name *
+                        </Label>
+                        <Input
+                          id={`hall-host-${personNum}-name`}
+                          type="text"
+                          required
+                          value={host.name}
+                          onChange={(e) =>
+                            updateHallHost(idx, 'name', e.target.value)
+                          }
+                          placeholder={
+                            personNum === 1
+                              ? 'Primary organizer name'
+                              : 'Second person name'
+                          }
+                          className="h-8 text-xs"
+                        />
+                      </div>
+
+                      <div className="space-y-1">
+                        <Label
+                          htmlFor={`hall-host-${personNum}-phone`}
+                          className="flex items-center gap-1 text-[11px]"
+                        >
+                          <Phone className="size-2.5 text-muted-foreground" />
+                          <span>Phone Number *</span>
+                        </Label>
+                        <Input
+                          id={`hall-host-${personNum}-phone`}
+                          type="tel"
+                          required
+                          value={host.phone}
+                          onChange={(e) =>
+                            updateHallHost(idx, 'phone', e.target.value)
+                          }
+                          placeholder="Enter phone number"
+                          className="h-8 text-xs"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                      <div className="space-y-1">
+                        <Label
+                          htmlFor={`hall-host-${personNum}-id-type`}
+                          className="text-[11px]"
+                        >
+                          ID Proof Type *
+                        </Label>
+                        <Select
+                          value={host.idType}
+                          onValueChange={(val) =>
+                            updateHallHost(idx, 'idType', val)
+                          }
+                        >
+                          <SelectTrigger
+                            id={`hall-host-${personNum}-id-type`}
+                            className="h-8 w-full text-xs"
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {ID_PROOF_TYPES.map((type) => (
+                              <SelectItem
+                                key={type}
+                                value={type}
+                                className="text-xs"
+                              >
+                                {type}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      <div className="space-y-1">
+                        <Label
+                          htmlFor={`hall-host-${personNum}-id-num`}
+                          className="text-[11px]"
+                        >
+                          ID Number *
+                        </Label>
+                        <Input
+                          id={`hall-host-${personNum}-id-num`}
+                          type="text"
+                          required
+                          value={host.idNumber}
+                          onChange={(e) =>
+                            updateHallHost(idx, 'idNumber', e.target.value)
+                          }
+                          placeholder="Enter ID number"
+                          className="h-8 text-xs"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
 
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
@@ -901,7 +1268,7 @@ export default function NewBookingModal({
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="Paid" className="text-xs">
-                      Paid
+                      Paid (Online / Cash)
                     </SelectItem>
                     <SelectItem value="Pay at Hotel" className="text-xs">
                       Pay at Hotel

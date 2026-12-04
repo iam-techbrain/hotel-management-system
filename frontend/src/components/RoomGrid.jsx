@@ -44,7 +44,7 @@ const FLOOR_FILTERS = [
   { id: '5th Floor', label: '5th Floor' },
 ];
 
-const TYPE_FILTERS = ['All', 'Deluxe', 'Premium Deluxe'];
+const TYPE_FILTERS = ['All', 'Deluxe', 'Premium Deluxe', 'Hall'];
 const STATUS_FILTERS = [
   'All',
   'Available',
@@ -82,7 +82,6 @@ const STATUS_CARD_STYLES = {
 export default function RoomGrid({
   rooms,
   bookings,
-  hallBookings,
   onSelectRoom,
   onOpenHallBooking,
 }) {
@@ -93,14 +92,39 @@ export default function RoomGrid({
   const bookingByRoom = useMemo(() => {
     const map = {};
     bookings.forEach((b) => {
-      if (b.status === 'Checked-In' || b.status === 'Confirmed') {
-        if (!map[b.roomNumber] || b.status === 'Checked-In') {
+      if (
+        b.status === 'Checked-In' ||
+        b.status === 'Confirmed' ||
+        b.status === 'Booked'
+      ) {
+        if (
+          !map[b.roomNumber] ||
+          b.status === 'Checked-In' ||
+          b.status === 'Booked'
+        ) {
           map[b.roomNumber] = b;
         }
       }
     });
     return map;
   }, [bookings]);
+
+  const hallBookings = useMemo(
+    () =>
+      bookings
+        .filter(
+          (b) =>
+            (b.bookingKind === 'hall' || b.roomNumber === '101') &&
+            b.status !== 'Cancelled'
+        )
+        .map((b) => ({
+          ...b,
+          eventDate: b.checkIn,
+          expectedGuests: b.guestsCount,
+          timeSlot: b.timeSlot || `${b.checkInTime} – ${b.checkOutTime}`,
+        })),
+    [bookings]
+  );
 
   const statusCounts = useMemo(() => {
     return {
@@ -114,8 +138,10 @@ export default function RoomGrid({
     };
   }, [rooms]);
 
-  const showHall = floorFilter === 'All' || floorFilter === '1st Floor';
-  const showRooms = floorFilter !== '1st Floor';
+  const showHall =
+    (floorFilter === 'All' || floorFilter === '1st Floor') &&
+    (typeFilter === 'All' || typeFilter === 'Hall');
+  const showRooms = true;
 
   const filteredRooms = useMemo(() => {
     if (!showRooms) return [];
@@ -435,18 +461,29 @@ export default function RoomGrid({
                       <div className="mt-2 flex h-6 items-center gap-1.5 overflow-hidden">
                         <Badge
                           variant={
-                            room.type === 'Premium Deluxe'
+                            room.type === 'Premium Deluxe' || room.type === 'Hall'
                               ? 'outline'
                               : 'secondary'
                           }
                           className={`rounded-md text-[11px] whitespace-nowrap ${
-                            room.type === 'Premium Deluxe'
+                            room.type === 'Premium Deluxe' || room.type === 'Hall'
                               ? 'border-primary/30 bg-primary/10 text-primary'
                               : ''
                           }`}
                         >
                           {room.type}
                         </Badge>
+                        {room.type === 'Hall' && (
+                          <Badge
+                            variant="outline"
+                            className="gap-1 truncate rounded-md border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] text-amber-700 dark:border-amber-500/30 dark:bg-amber-950/50 dark:text-amber-300"
+                          >
+                            <Users className="size-2.5 shrink-0" />
+                            <span className="truncate">
+                              250 Guests • 4,200 sq.ft
+                            </span>
+                          </Badge>
+                        )}
                         {room.type === 'Premium Deluxe' && (
                           <Badge
                             variant="outline"
@@ -468,7 +505,7 @@ export default function RoomGrid({
                           <div className="flex items-center gap-1.5 text-xs font-semibold">
                             <User className="size-3.5 shrink-0 text-rose-500" />
                             <span className="truncate">
-                              {activeBooking.guestName}
+                              {activeBooking.eventName || activeBooking.guestName}
                             </span>
                           </div>
                           <div className="flex items-center justify-between gap-2">
@@ -490,7 +527,7 @@ export default function RoomGrid({
                           <div className="flex items-center gap-1.5 text-xs font-semibold">
                             <Clock className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
                             <span className="truncate">
-                              {activeBooking.guestName}
+                              {activeBooking.eventName || activeBooking.guestName}
                             </span>
                           </div>
                           <div className="flex items-center justify-between gap-2">
@@ -560,7 +597,7 @@ export default function RoomGrid({
                         </span>
                         <span className="text-[11px] text-muted-foreground">
                           {' '}
-                          / night
+                          {room.type === 'Hall' ? '/ event' : '/ night'}
                         </span>
                       </div>
                       <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary opacity-85 group-hover:opacity-100">

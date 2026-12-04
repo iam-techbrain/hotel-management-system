@@ -25,6 +25,11 @@ export default function Header({
     rooms: 'Rooms List',
     bookings: 'Bookings List',
     analytics: 'Analytics & Reports',
+    drivers: 'Driver Dispatch',
+    dining: 'Cafeteria & Dining',
+    staff: 'Staff & Attendance',
+    complaints: 'Complaints & Issues',
+    feedback: 'Guest Feedback',
   };
 
   return (

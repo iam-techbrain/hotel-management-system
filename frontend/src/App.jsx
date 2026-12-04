@@ -3,8 +3,15 @@ import { toast } from 'sonner';
 import {
   INITIAL_ROOMS,
   INITIAL_BOOKINGS,
-  INITIAL_HALL_BOOKINGS,
+  INITIAL_STAFF,
+  INITIAL_STAFF_ATTENDANCE,
+  INITIAL_DRIVER_TRIPS,
+  INITIAL_MENU_ITEMS,
+  INITIAL_RESTAURANT_ORDERS,
+  INITIAL_COMPLAINTS,
+  INITIAL_FEEDBACKS,
 } from '@/data/mockHotelData';
+import { hotelApi, clearAuthToken } from '@/lib/api';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 import AppSidebar from '@/components/Sidebar';
 import Header from '@/components/Header';
@@ -13,6 +20,11 @@ import RoomGrid from '@/components/RoomGrid';
 import RoomDetailDrawer from '@/components/RoomDetailDrawer';
 import BookingsTable from '@/components/BookingsTable';
 import AnalyticsReports from '@/components/AnalyticsReports';
+import DriverDispatchView from '@/components/DriverDispatchView';
+import CafeteriaDiningView from '@/components/CafeteriaDiningView';
+import StaffAttendanceView from '@/components/StaffAttendanceView';
+import ComplaintsView from '@/components/ComplaintsView';
+import GuestFeedbackView from '@/components/GuestFeedbackView';
 import NewBookingModal from '@/components/NewBookingModal';
 import RoomInvoiceModal from '@/components/RoomInvoiceModal';
 import Footer from '@/components/Footer';
@@ -46,7 +58,15 @@ export default function App() {
 
   const [rooms, setRooms] = useState(INITIAL_ROOMS);
   const [bookings, setBookings] = useState(INITIAL_BOOKINGS);
-  const [hallBookings, setHallBookings] = useState(INITIAL_HALL_BOOKINGS);
+  const [staff, setStaff] = useState(INITIAL_STAFF);
+  const [monthlyAttendance, setMonthlyAttendance] = useState(
+    INITIAL_STAFF_ATTENDANCE
+  );
+  const [driverTrips, setDriverTrips] = useState(INITIAL_DRIVER_TRIPS);
+  const [menuItems, setMenuItems] = useState(INITIAL_MENU_ITEMS);
+  const [diningOrders, setDiningOrders] = useState(INITIAL_RESTAURANT_ORDERS);
+  const [complaints, setComplaints] = useState(INITIAL_COMPLAINTS);
+  const [feedbacks, setFeedbacks] = useState(INITIAL_FEEDBACKS);
 
   const [selectedRoomNumber, setSelectedRoomNumber] = useState(null);
   const [isNewBookingOpen, setIsNewBookingOpen] = useState(false);
@@ -56,19 +76,69 @@ export default function App() {
   const [invoiceBookingId, setInvoiceBookingId] = useState(null);
 
   useEffect(() => {
-    const timer = setTimeout(() => setIsInitialLoading(false), 300);
-    return () => clearTimeout(timer);
+    let cancelled = false;
+    async function hydrateFromBackend() {
+      try {
+        const [
+          apiRooms,
+          apiBookings,
+          apiStaff,
+          apiMonthlyAttendance,
+          apiTrips,
+          apiMenu,
+          apiOrders,
+          apiComplaints,
+          apiFeedbacks,
+        ] = await Promise.all([
+          hotelApi.getRooms(),
+          hotelApi.getBookings(),
+          hotelApi.getStaff(),
+          hotelApi.getMonthlyAttendance(),
+          hotelApi.getDriverTrips(),
+          hotelApi.getMenuItems(),
+          hotelApi.getOrders(),
+          hotelApi.getComplaints(),
+          hotelApi.getFeedbacks(),
+        ]);
+        if (!cancelled && Array.isArray(apiRooms) && apiRooms.length > 0) {
+          setRooms(apiRooms);
+          setBookings(apiBookings);
+          if (Array.isArray(apiStaff)) setStaff(apiStaff);
+          if (Array.isArray(apiMonthlyAttendance)) {
+            setMonthlyAttendance(apiMonthlyAttendance);
+          }
+          if (Array.isArray(apiTrips)) setDriverTrips(apiTrips);
+          if (Array.isArray(apiMenu)) setMenuItems(apiMenu);
+          if (Array.isArray(apiOrders)) setDiningOrders(apiOrders);
+          if (Array.isArray(apiComplaints)) setComplaints(apiComplaints);
+          if (Array.isArray(apiFeedbacks)) setFeedbacks(apiFeedbacks);
+        }
+      } catch {
+        // Fallback cleanly to local seed data if backend server is offline
+      } finally {
+        if (!cancelled) {
+          setIsInitialLoading(false);
+        }
+      }
+    }
+    hydrateFromBackend();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const availableRooms = useMemo(
-    () => rooms.filter((r) => r.status === 'Available'),
+    () => rooms.filter((r) => r.status === 'Available' && r.type !== 'Hall'),
     [rooms]
   );
 
   const activeBookingsCount = useMemo(
     () =>
       bookings.filter(
-        (b) => b.status === 'Confirmed' || b.status === 'Checked-In'
+        (b) =>
+          b.status === 'Confirmed' ||
+          b.status === 'Checked-In' ||
+          b.status === 'Booked'
       ).length,
     [bookings]
   );
@@ -83,10 +153,14 @@ export default function App() {
     const matches = bookings.filter(
       (b) =>
         b.roomNumber === selectedRoomNumber &&
-        (b.status === 'Checked-In' || b.status === 'Confirmed')
+        (b.status === 'Checked-In' ||
+          b.status === 'Confirmed' ||
+          b.status === 'Booked')
     );
     return (
-      matches.find((b) => b.status === 'Checked-In') || matches[0] || null
+      matches.find((b) => b.status === 'Checked-In' || b.status === 'Booked') ||
+      matches[0] ||
+      null
     );
   }, [bookings, selectedRoomNumber]);
 
@@ -123,6 +197,7 @@ export default function App() {
           : r
       )
     );
+    hotelApi.checkInBooking(bookingId).catch(() => {});
     toast.success(
       `Checked in ${target.guestName} to Room ${target.roomNumber}. OTA inventory updated.`
     );
@@ -150,6 +225,7 @@ export default function App() {
           : r
       )
     );
+    hotelApi.checkOutBooking(bookingId).catch(() => {});
     toast.success(
       `Room ${target.roomNumber} checked out (${target.guestName}) & marked for Cleaning.`
     );
@@ -175,6 +251,7 @@ export default function App() {
           : r
       )
     );
+    hotelApi.cancelBooking(bookingId).catch(() => {});
     toast.info(
       `Booking #${target.id} cancelled. Room ${target.roomNumber} released.`
     );
@@ -192,6 +269,9 @@ export default function App() {
           : r
       )
     );
+    hotelApi
+      .updateRoomStatus(roomNumber, 'Available', 'Inspected & ready for check-in')
+      .catch(() => {});
     toast.success(
       `Room ${roomNumber} is now Available and synced across all OTA channels.`
     );
@@ -210,6 +290,13 @@ export default function App() {
       )
     );
     setSelectedRoomNumber(null);
+    hotelApi
+      .updateRoomStatus(
+        roomNumber,
+        'Cleaning/Maintenance',
+        'Scheduled maintenance / housekeeping'
+      )
+      .catch(() => {});
     toast.info(`Room ${roomNumber} moved to Cleaning / Maintenance.`);
   };
 
@@ -219,22 +306,32 @@ export default function App() {
         b.id === bookingId ? { ...b, paymentStatus: 'Paid' } : b
       )
     );
+    hotelApi.payBooking(bookingId).catch(() => {});
     toast.success(`Payment settled for booking #${bookingId}.`);
   };
 
-  const handleCreateWalkInBooking = (payload) => {
+  const handleCreateWalkInBooking = async (payload) => {
     const randomNum = Math.floor(1100 + Math.random() * 8800);
-    const newBooking = {
-      id: `WLK-${randomNum}`,
+    const channelMap = {
+      MakeMyTrip: 'MMT',
+      Agoda: 'AGODA',
+      Goibibo: 'GOIBIBO',
+      'Booking.com': 'BOOKING',
+    };
+    const channel = channelMap[payload.sourceLabel] || 'DIRECT';
+    const localBooking = {
+      id: `${channel === 'DIRECT' ? 'WLK' : channel}-${randomNum}`,
       guestName: payload.guestName,
       phone: payload.phone,
       email: '',
-      channel: 'DIRECT',
+      channel,
       sourceLabel: payload.sourceLabel,
       roomNumber: payload.roomNumber,
       roomType: payload.roomType,
       checkIn: payload.checkIn,
       checkOut: payload.checkOut,
+      checkInTime: payload.checkInTime || '12:00 PM',
+      checkOutTime: payload.checkOutTime || '11:00 AM',
       nights: payload.nights,
       guestsCount: payload.guestsCount,
       guestDetails: payload.guestDetails || [],
@@ -247,7 +344,14 @@ export default function App() {
         payload.notes || `Created via Front Desk (${payload.sourceLabel})`,
     };
 
-    setBookings((prev) => [newBooking, ...prev]);
+    let createdBooking = localBooking;
+    try {
+      createdBooking = await hotelApi.createBooking(localBooking);
+    } catch {
+      // Keep optimistic local booking when running offline
+    }
+
+    setBookings((prev) => [createdBooking, ...prev]);
     setRooms((prev) =>
       prev.map((r) =>
         r.number === payload.roomNumber
@@ -265,23 +369,80 @@ export default function App() {
     );
   };
 
-  const handleCreateHallBooking = (payload) => {
+  const handleCreateHallBooking = async (payload) => {
     const randomNum = Math.floor(2100 + Math.random() * 7800);
-    const newEvent = {
+    const localEvent = {
       id: `HALL-${randomNum}`,
-      ...payload,
+      guestName: payload.organizerName,
+      phone: payload.phone,
+      email: '',
+      channel: 'DIRECT',
+      sourceLabel: payload.sourceLabel || 'Walk-in',
+      roomNumber: '101',
+      roomType: 'Hall',
+      bookingKind: 'hall',
+      eventName: payload.eventName,
+      eventType: payload.eventType,
+      timeSlot: payload.timeSlot,
+      checkIn: payload.eventDate,
+      checkOut: payload.eventEndDate || payload.eventDate,
+      checkInTime:
+        payload.checkInTime ||
+        payload.timeSlot.split('(')[1]?.split('–')[0]?.trim() ||
+        '06:00 PM',
+      checkOutTime:
+        payload.checkOutTime ||
+        payload.timeSlot.split('–')[1]?.replace(')', '').trim() ||
+        '11:30 PM',
+      nights:
+        payload.eventEndDate && payload.eventEndDate > payload.eventDate
+          ? Math.max(
+              1,
+              Math.round(
+                (new Date(`${payload.eventEndDate}T00:00:00`) -
+                  new Date(`${payload.eventDate}T00:00:00`)) /
+                  (1000 * 60 * 60 * 24)
+              ) + 1
+            )
+          : 1,
+      guestsCount: payload.expectedGuests || 100,
+      guestDetails: payload.hostDetails || [],
+      baseAmount: payload.baseAmount || payload.amount,
+      concession: payload.concession || 0,
+      amount: payload.amount,
+      paymentStatus: payload.paymentStatus,
       status: 'Confirmed',
+      notes: payload.notes || '',
     };
-    setHallBookings((prev) => [newEvent, ...prev]);
+
+    let createdBooking = localEvent;
+    try {
+      createdBooking = await hotelApi.createBooking(localEvent);
+    } catch {
+      // Keep optimistic local event when running offline
+    }
+
+    setBookings((prev) => [createdBooking, ...prev]);
+    setRooms((prev) =>
+      prev.map((r) =>
+        r.number === '101'
+          ? {
+              ...r,
+              status: payload.eventDate === '2026-12-04' ? 'Occupied' : 'Reserved',
+              housekeepingNote: `${payload.eventName} (${payload.timeSlot})`,
+            }
+          : r
+      )
+    );
     toast.success(
-      `Banquet Hall booked for "${payload.eventName}" (${payload.eventType})!`
+      `Hall (Room 101) booked for "${payload.eventName}" (${payload.eventType})!`
     );
   };
 
   const handleOpenBookFromDrawer = (roomNumber) => {
     setSelectedRoomNumber(null);
-    setBookingModalMode('room');
-    setPreselectedRoomForBooking(roomNumber);
+    setBookingModalMode(roomNumber === '101' ? 'hall' : 'room');
+    setPreselectedRoomForBooking(roomNumber === '101' ? '' : roomNumber);
     setIsNewBookingOpen(true);
   };
 
@@ -292,6 +453,7 @@ export default function App() {
   };
 
   const handleLogout = () => {
+    clearAuthToken();
     setSelectedRoomNumber(null);
     setIsNewBookingOpen(false);
     setInvoiceBookingId(null);
@@ -300,8 +462,13 @@ export default function App() {
     setIsAuthenticated(false);
   };
 
-  const handleLogin = (user) => {
-    setCurrentUser(user);
+  const handleLogin = async (user) => {
+    try {
+      const res = await hotelApi.login(user);
+      setCurrentUser(res?.user || user);
+    } catch {
+      setCurrentUser(user);
+    }
     setIsAuthenticated(true);
     toast.success(`Signed in as ${user.name}`);
   };
@@ -316,6 +483,291 @@ export default function App() {
     toast.success('PMS settings saved');
   };
 
+  // --- Staff & Attendance Handlers ---
+  const handleAddStaff = async (payload) => {
+    const localMember = {
+      id: `STF-${Math.floor(110 + Math.random() * 880)}`,
+      ...payload,
+    };
+    let created = localMember;
+    try {
+      created = await hotelApi.createStaff(localMember);
+    } catch {
+      // Keep local fallback
+    }
+    const { monthlyRecord, ...memberOnly } = created;
+    setStaff((prev) => [...prev, memberOnly]);
+    if (monthlyRecord) {
+      setMonthlyAttendance((prev) => [...prev, monthlyRecord]);
+    } else {
+      const dateStr = memberOnly.attendanceDate || '2026-12-04';
+      const month = dateStr.slice(0, 7);
+      const day = dateStr.slice(8, 10);
+      const st = memberOnly.attendanceStatus || 'Present';
+      setMonthlyAttendance((prev) => [
+        ...prev,
+        {
+          id: `ATT-${memberOnly.id}-${month}`,
+          staffId: memberOnly.id,
+          month,
+          presentCount: st === 'Present' ? 1 : 0,
+          halfDayCount: st === 'Half-Day' ? 1 : 0,
+          absentCount: st === 'Absent' ? 1 : 0,
+          onLeaveCount: st === 'On Leave' ? 1 : 0,
+          records: {
+            [day]: { status: st, checkInTime: memberOnly.checkInTime || '' },
+          },
+        },
+      ]);
+    }
+    toast.success(`Added ${created.name} (${created.role}) to staff directory.`);
+  };
+
+  const handleUpdateStaffAttendance = async (
+    staffId,
+    attendanceStatus,
+    dateStr = '2026-12-04'
+  ) => {
+    const timeStr =
+      attendanceStatus === 'Absent' || attendanceStatus === 'On Leave'
+        ? ''
+        : new Date().toLocaleTimeString('en-IN', {
+            hour: '2-digit',
+            minute: '2-digit',
+          });
+    const month = dateStr.slice(0, 7);
+    const day = dateStr.slice(8, 10);
+
+    if (dateStr === '2026-12-04') {
+      setStaff((prev) =>
+        prev.map((m) =>
+          m.id === staffId
+            ? {
+                ...m,
+                attendanceStatus,
+                attendanceDate: dateStr,
+                checkInTime: timeStr || '',
+              }
+            : m
+        )
+      );
+    }
+
+    setMonthlyAttendance((prev) => {
+      const existingIdx = prev.findIndex(
+        (r) => r.staffId === staffId && r.month === month
+      );
+      const nextRecords = {
+        ...(existingIdx >= 0 ? prev[existingIdx].records : {}),
+        [day]: { status: attendanceStatus, checkInTime: timeStr },
+      };
+      let presentCount = 0;
+      let halfDayCount = 0;
+      let absentCount = 0;
+      let onLeaveCount = 0;
+      Object.values(nextRecords).forEach((entry) => {
+        if (entry.status === 'Present') presentCount += 1;
+        else if (entry.status === 'Half-Day') halfDayCount += 1;
+        else if (entry.status === 'Absent') absentCount += 1;
+        else if (entry.status === 'On Leave') onLeaveCount += 1;
+      });
+      const updatedRow = {
+        id: `ATT-${staffId}-${month}`,
+        staffId,
+        month,
+        presentCount,
+        halfDayCount,
+        absentCount,
+        onLeaveCount,
+        records: nextRecords,
+      };
+      if (existingIdx >= 0) {
+        return prev.map((row, idx) => (idx === existingIdx ? updatedRow : row));
+      }
+      return [...prev, updatedRow];
+    });
+
+    hotelApi
+      .updateStaffAttendance(staffId, attendanceStatus, timeStr, dateStr)
+      .catch(() => {});
+    toast.success(`Marked ${attendanceStatus} for ${dateStr}.`);
+  };
+
+  // --- Driver Dispatch Handlers ---
+  const handleCreateDriverTrip = async (payload) => {
+    const localTrip = {
+      id: `TRP-${Math.floor(310 + Math.random() * 680)}`,
+      ...payload,
+    };
+    let created = localTrip;
+    try {
+      created = await hotelApi.createDriverTrip(localTrip);
+    } catch {
+      // Keep local fallback
+    }
+    setDriverTrips((prev) => [created, ...prev]);
+    toast.success(
+      `Dispatched ${created.driverName} for Room ${created.roomNumber} (${created.guestName}).`
+    );
+  };
+
+  const handleUpdateDriverTripStatus = async (tripId, status) => {
+    setDriverTrips((prev) =>
+      prev.map((t) => (t.id === tripId ? { ...t, status } : t))
+    );
+    hotelApi.updateDriverTripStatus(tripId, status).catch(() => {});
+    toast.success(`Trip ${tripId} marked ${status}.`);
+  };
+
+  // --- Cafeteria & Dining Handlers ---
+  const handleAddMenuItem = async (payload) => {
+    const localItem = {
+      id: `MENU-${Math.floor(110 + Math.random() * 880)}`,
+      ...payload,
+    };
+    let created = localItem;
+    try {
+      created = await hotelApi.createMenuItem(localItem);
+    } catch {
+      // Keep local fallback
+    }
+    setMenuItems((prev) => [...prev, created]);
+    toast.success(`Added "${created.name}" to restaurant menu.`);
+  };
+
+  const handleToggleMenuItem = async (menuId) => {
+    setMenuItems((prev) =>
+      prev.map((m) => (m.id === menuId ? { ...m, available: !m.available } : m))
+    );
+    hotelApi.toggleMenuItem(menuId).catch(() => {});
+    toast.info('Menu availability updated.');
+  };
+
+  const handleCreateDiningOrder = async (payload) => {
+    const localOrder = {
+      id: `ORD-${Math.floor(510 + Math.random() * 480)}`,
+      ...payload,
+    };
+    let created = localOrder;
+    try {
+      created = await hotelApi.createOrder(localOrder);
+    } catch {
+      // Keep local fallback
+    }
+    setDiningOrders((prev) => [created, ...prev]);
+    toast.success(`Order ${created.id} sent to kitchen (${created.orderFor}).`);
+  };
+
+  const handleUpdateDiningOrderStatus = async (orderId, status, paymentStatus) => {
+    setDiningOrders((prev) =>
+      prev.map((o) =>
+        o.id === orderId
+          ? {
+              ...o,
+              status: status || o.status,
+              paymentStatus: paymentStatus || o.paymentStatus,
+            }
+          : o
+      )
+    );
+    hotelApi.updateOrderStatus(orderId, status, paymentStatus).catch(() => {});
+    toast.success(`Order ${orderId} updated.`);
+  };
+
+  // --- Complaints & Issues Handlers ---
+  const handleCreateComplaint = async (payload) => {
+    const localComplaint = {
+      id: `CMP-${Math.floor(410 + Math.random() * 580)}`,
+      ...payload,
+    };
+    let created = localComplaint;
+    try {
+      created = await hotelApi.createComplaint(localComplaint);
+    } catch {
+      // Keep local fallback
+    }
+    setComplaints((prev) => [created, ...prev]);
+    toast.success(`Logged issue ${created.id} for ${created.roomNumber}.`);
+  };
+
+  const handleUpdateComplaintStatus = async (
+    complaintId,
+    status,
+    resolutionNote,
+    assignedTo
+  ) => {
+    setComplaints((prev) =>
+      prev.map((c) =>
+        c.id === complaintId
+          ? {
+              ...c,
+              status: status || c.status,
+              resolutionNote:
+                typeof resolutionNote === 'string'
+                  ? resolutionNote
+                  : c.resolutionNote,
+              assignedTo:
+                typeof assignedTo === 'string' ? assignedTo : c.assignedTo,
+            }
+          : c
+      )
+    );
+    hotelApi
+      .updateComplaintStatus(complaintId, status, resolutionNote, assignedTo)
+      .catch(() => {});
+    toast.success(`Complaint ${complaintId} marked ${status}.`);
+  };
+
+  // --- Guest Feedback Handlers ---
+  const handleCreateFeedback = async (payload) => {
+    const localFeedback = {
+      id: `FDB-${Math.floor(610 + Math.random() * 380)}`,
+      ...payload,
+    };
+    let created = localFeedback;
+    try {
+      created = await hotelApi.createFeedback(localFeedback);
+    } catch {
+      // Keep local fallback
+    }
+    setFeedbacks((prev) => [created, ...prev]);
+    toast.success(`Saved guest feedback from ${created.guestName}.`);
+  };
+
+  const handleUpdateFeedbackStatus = async (feedbackId, status) => {
+    setFeedbacks((prev) =>
+      prev.map((f) => (f.id === feedbackId ? { ...f, status } : f))
+    );
+    hotelApi.updateFeedbackStatus(feedbackId, status).catch(() => {});
+    toast.success(`Feedback ${feedbackId} marked ${status}.`);
+  };
+
+  const activeTripsCount = useMemo(
+    () =>
+      driverTrips.filter(
+        (t) => t.status === 'En Route' || t.status === 'Picked Up'
+      ).length,
+    [driverTrips]
+  );
+
+  const activeOrdersCount = useMemo(
+    () =>
+      diningOrders.filter(
+        (o) => o.status === 'Pending' || o.status === 'Preparing'
+      ).length,
+    [diningOrders]
+  );
+
+  const presentStaffCount = useMemo(
+    () => staff.filter((s) => s.attendanceStatus === 'Present').length,
+    [staff]
+  );
+
+  const openComplaintsCount = useMemo(
+    () => complaints.filter((c) => c.status !== 'Resolved').length,
+    [complaints]
+  );
+
   if (!isAuthenticated) {
     return <LoginScreen onLogin={handleLogin} />;
   }
@@ -327,6 +779,10 @@ export default function App() {
         onSelectTab={setActiveTab}
         availableRoomsCount={availableRooms.length}
         activeBookingsCount={activeBookingsCount}
+        activeTripsCount={activeTripsCount}
+        activeOrdersCount={activeOrdersCount}
+        presentStaffCount={presentStaffCount}
+        openComplaintsCount={openComplaintsCount}
         currentUser={currentUser}
         onOpenProfile={() => setIsProfileOpen(true)}
         onOpenSettings={() => setIsSettingsOpen(true)}
@@ -366,7 +822,6 @@ export default function App() {
             <RoomGrid
               rooms={rooms}
               bookings={bookings}
-              hallBookings={hallBookings}
               onSelectRoom={(room) => setSelectedRoomNumber(room.number)}
               onOpenHallBooking={handleOpenHallBooking}
             />
@@ -378,15 +833,71 @@ export default function App() {
               onCheckIn={handleCheckIn}
               onCheckOut={handleCheckOut}
               onCancelBooking={handleCancelBooking}
+              onMarkRoomPaid={handleTogglePaymentStatus}
               onSelectRoomByNumber={(roomNum) =>
                 setSelectedRoomNumber(roomNum)
               }
               onGenerateBill={(bookingId) => setInvoiceBookingId(bookingId)}
+              onOpenHallBooking={handleOpenHallBooking}
             />
           )}
 
           {activeTab === 'analytics' && (
             <AnalyticsReports rooms={rooms} bookings={bookings} />
+          )}
+
+          {activeTab === 'drivers' && (
+            <DriverDispatchView
+              trips={driverTrips}
+              staff={staff}
+              rooms={rooms}
+              bookings={bookings}
+              onCreateTrip={handleCreateDriverTrip}
+              onUpdateTripStatus={handleUpdateDriverTripStatus}
+            />
+          )}
+
+          {activeTab === 'dining' && (
+            <CafeteriaDiningView
+              menuItems={menuItems}
+              orders={diningOrders}
+              rooms={rooms}
+              bookings={bookings}
+              onAddMenuItem={handleAddMenuItem}
+              onToggleMenuItem={handleToggleMenuItem}
+              onCreateOrder={handleCreateDiningOrder}
+              onUpdateOrderStatus={handleUpdateDiningOrderStatus}
+            />
+          )}
+
+          {activeTab === 'staff' && (
+            <StaffAttendanceView
+              staff={staff}
+              monthlyAttendance={monthlyAttendance}
+              onAddStaff={handleAddStaff}
+              onUpdateAttendance={handleUpdateStaffAttendance}
+            />
+          )}
+
+          {activeTab === 'complaints' && (
+            <ComplaintsView
+              complaints={complaints}
+              rooms={rooms}
+              bookings={bookings}
+              staff={staff}
+              onCreateComplaint={handleCreateComplaint}
+              onUpdateComplaintStatus={handleUpdateComplaintStatus}
+            />
+          )}
+
+          {activeTab === 'feedback' && (
+            <GuestFeedbackView
+              feedbacks={feedbacks}
+              rooms={rooms}
+              bookings={bookings}
+              onCreateFeedback={handleCreateFeedback}
+              onUpdateFeedbackStatus={handleUpdateFeedbackStatus}
+            />
           )}
         </div>
 

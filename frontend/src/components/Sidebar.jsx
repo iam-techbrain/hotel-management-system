@@ -11,6 +11,11 @@ import {
   ChevronsUpDown,
   User,
   Settings,
+  Car,
+  UtensilsCrossed,
+  Users,
+  AlertTriangle,
+  MessageSquareHeart,
 } from 'lucide-react';
 import {
   Sidebar,
@@ -64,11 +69,43 @@ const NAV_ITEMS = [
   },
 ];
 
+const OPERATIONS_ITEMS = [
+  {
+    id: 'drivers',
+    label: 'Driver Dispatch',
+    icon: Car,
+  },
+  {
+    id: 'dining',
+    label: 'Cafeteria & Dining',
+    icon: UtensilsCrossed,
+  },
+  {
+    id: 'staff',
+    label: 'Staff & Attendance',
+    icon: Users,
+  },
+  {
+    id: 'complaints',
+    label: 'Complaints & Issues',
+    icon: AlertTriangle,
+  },
+  {
+    id: 'feedback',
+    label: 'Guest Feedback',
+    icon: MessageSquareHeart,
+  },
+];
+
 export default function AppSidebar({
   activeTab,
   onSelectTab,
   availableRoomsCount,
   activeBookingsCount,
+  activeTripsCount = 0,
+  activeOrdersCount = 0,
+  presentStaffCount = 0,
+  openComplaintsCount = 0,
   currentUser,
   onOpenProfile,
   onOpenSettings,
@@ -123,6 +160,55 @@ export default function AppSidebar({
                     : item.id === 'bookings'
                       ? activeBookingsCount
                       : null;
+
+                return (
+                  <SidebarMenuItem key={item.id}>
+                    <SidebarMenuButton
+                      isActive={isActive}
+                      tooltip={item.label}
+                      onClick={() => handleSelectNav(item.id)}
+                      className={badgeCount !== null ? 'pr-8' : undefined}
+                    >
+                      <Icon />
+                      <span>{item.label}</span>
+                    </SidebarMenuButton>
+                    {badgeCount !== null && (
+                      <SidebarMenuBadge
+                        className={
+                          isActive
+                            ? 'bg-primary text-primary-foreground peer-hover/menu-button:text-primary-foreground peer-data-[active=true]/menu-button:text-primary-foreground'
+                            : 'bg-muted text-muted-foreground peer-hover/menu-button:text-sidebar-accent-foreground'
+                        }
+                      >
+                        {badgeCount}
+                      </SidebarMenuBadge>
+                    )}
+                  </SidebarMenuItem>
+                );
+              })}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        <SidebarSeparator />
+
+        <SidebarGroup>
+          <SidebarGroupLabel>Operations &amp; Services</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {OPERATIONS_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const isActive = activeTab === item.id;
+                const badgeCount =
+                  item.id === 'drivers'
+                    ? activeTripsCount
+                    : item.id === 'dining'
+                      ? activeOrdersCount
+                      : item.id === 'staff'
+                        ? presentStaffCount
+                        : item.id === 'complaints'
+                          ? openComplaintsCount
+                          : null;
 
                 return (
                   <SidebarMenuItem key={item.id}>

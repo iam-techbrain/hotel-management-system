@@ -135,10 +135,17 @@ export default function DashboardOverview({
   );
 
   const kpis = useMemo(() => {
-    const totalRooms = rooms.length;
-    const occupiedRooms = rooms.filter((r) => r.status === 'Occupied').length;
-    const reservedRooms = rooms.filter((r) => r.status === 'Reserved').length;
-    const availableRoomsList = rooms.filter((r) => r.status === 'Available');
+    const guestRooms = rooms.filter((r) => r.type !== 'Hall');
+    const totalRooms = guestRooms.length;
+    const occupiedRooms = guestRooms.filter(
+      (r) => r.status === 'Occupied'
+    ).length;
+    const reservedRooms = guestRooms.filter(
+      (r) => r.status === 'Reserved'
+    ).length;
+    const availableRoomsList = guestRooms.filter(
+      (r) => r.status === 'Available'
+    );
 
     const availableBreakdown = {
       Deluxe: availableRoomsList.filter((r) => r.type === 'Deluxe').length,

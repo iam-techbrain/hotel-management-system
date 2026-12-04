@@ -55,8 +55,10 @@ export default function AnalyticsReports({ rooms, bookings }) {
     const totalNights = validBookings.reduce((sum, b) => sum + b.nights, 0);
     const adr = totalNights > 0 ? Math.round(totalRevenue / totalNights) : 0;
 
-    const occupiedCount = rooms.filter((r) => r.status === 'Occupied').length;
-    const occupancyRate = rooms.length > 0 ? occupiedCount / rooms.length : 0;
+    const guestRooms = rooms.filter((r) => r.type !== 'Hall');
+    const occupiedCount = guestRooms.filter((r) => r.status === 'Occupied').length;
+    const occupancyRate =
+      guestRooms.length > 0 ? occupiedCount / guestRooms.length : 0;
     const revpar = Math.round(adr * occupancyRate);
 
     const directRevenue = validBookings

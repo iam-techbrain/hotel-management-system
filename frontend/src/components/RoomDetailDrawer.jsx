@@ -89,13 +89,13 @@ export default function RoomDetailDrawer({
                   </div>
                   <div className="rounded-xl border bg-muted/40 p-3.5">
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      Nightly Tariff
+                      {room.type === 'Hall' ? 'Event Package' : 'Nightly Tariff'}
                     </p>
                     <p className="mt-1 text-sm font-bold">
                       {formatINR(room.pricePerNight)}
                       <span className="text-xs font-normal text-muted-foreground">
                         {' '}
-                        / night
+                        {room.type === 'Hall' ? '/ event' : '/ night'}
                       </span>
                     </p>
                   </div>
