@@ -138,14 +138,20 @@ export default function RoomGrid({
     };
   }, [rooms]);
 
+  const hallRoom = useMemo(
+    () => rooms.find((r) => r.number === '101' || r.type === 'Hall') || null,
+    [rooms]
+  );
+
   const showHall =
     (floorFilter === 'All' || floorFilter === '1st Floor') &&
     (typeFilter === 'All' || typeFilter === 'Hall');
-  const showRooms = true;
+  const showRooms = floorFilter !== '1st Floor' && typeFilter !== 'Hall';
 
   const filteredRooms = useMemo(() => {
     if (!showRooms) return [];
     return rooms.filter((room) => {
+      if (room.type === 'Hall') return false;
       const matchFloor = floorFilter === 'All' || room.floor === floorFilter;
       const matchType = typeFilter === 'All' || room.type === typeFilter;
       const matchStatus =
@@ -163,8 +169,10 @@ export default function RoomGrid({
     const sorted = [...hallBookings].sort((a, b) =>
       a.eventDate.localeCompare(b.eventDate)
     );
-    return floorFilter === '1st Floor' ? sorted : sorted.slice(0, 3);
-  }, [hallBookings, floorFilter]);
+    return floorFilter === '1st Floor' || typeFilter === 'Hall'
+      ? sorted
+      : sorted.slice(0, 4);
+  }, [hallBookings, floorFilter, typeFilter]);
 
   return (
     <div className="space-y-6">
@@ -229,7 +237,14 @@ export default function RoomGrid({
                   key={floor.id}
                   size="xs"
                   variant={active ? 'default' : 'secondary'}
-                  onClick={() => setFloorFilter(floor.id)}
+                  onClick={() => {
+                    setFloorFilter(floor.id);
+                    if (floor.id === '1st Floor') {
+                      setTypeFilter('All');
+                    } else if (floor.id !== 'All' && typeFilter === 'Hall') {
+                      setTypeFilter('All');
+                    }
+                  }}
                   className="h-7 px-2.5 text-xs"
                 >
                   {floor.label}
@@ -238,31 +253,36 @@ export default function RoomGrid({
             })}
           </div>
 
+          <Separator
+            orientation="vertical"
+            className="hidden h-5 sm:block"
+          />
+
+          {/* Room Type Filter (always visible so user can switch back from Hall) */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="mr-1 text-xs font-medium text-muted-foreground">
+              Type:
+            </span>
+            {TYPE_FILTERS.map((type) => (
+              <Button
+                key={type}
+                size="xs"
+                variant={typeFilter === type ? 'default' : 'secondary'}
+                onClick={() => {
+                  setTypeFilter(type);
+                  if (type !== 'Hall' && floorFilter === '1st Floor') {
+                    setFloorFilter('All');
+                  }
+                }}
+                className="h-7 px-2.5 text-xs"
+              >
+                {type}
+              </Button>
+            ))}
+          </div>
+
           {showRooms && (
             <>
-              <Separator
-                orientation="vertical"
-                className="hidden h-5 sm:block"
-              />
-
-              {/* Room Type Filter */}
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="mr-1 text-xs font-medium text-muted-foreground">
-                  Type:
-                </span>
-                {TYPE_FILTERS.map((type) => (
-                  <Button
-                    key={type}
-                    size="xs"
-                    variant={typeFilter === type ? 'default' : 'secondary'}
-                    onClick={() => setTypeFilter(type)}
-                    className="h-7 px-2.5 text-xs"
-                  >
-                    {type}
-                  </Button>
-                ))}
-              </div>
-
               <Separator
                 orientation="vertical"
                 className="hidden h-5 sm:block"
@@ -302,7 +322,7 @@ export default function RoomGrid({
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <CardTitle className="text-sm">
-                    1st Floor — Celebration Hall
+                    Room 101 • 1st Floor — Celebration Hall
                   </CardTitle>
                   {todaysHallEvent ? (
                     <Badge
@@ -326,13 +346,15 @@ export default function RoomGrid({
               </div>
             </div>
 
-            <Button size="sm" onClick={onOpenHallBooking} className="gap-1.5">
-              <Plus className="size-4" />
-              Book Hall
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button size="sm" onClick={onOpenHallBooking} className="gap-1.5">
+                <Plus className="size-4" />
+                Book Hall
+              </Button>
+            </div>
           </CardHeader>
 
-          {floorFilter === '1st Floor' && (
+          {(floorFilter === '1st Floor' || typeFilter === 'Hall') && (
             <div className="flex flex-wrap items-center gap-1.5 border-b bg-muted/40 px-5 py-2.5">
               {BANQUET_HALL.amenities.map((amenity) => (
                 <Badge
@@ -346,7 +368,13 @@ export default function RoomGrid({
             </div>
           )}
 
-          <CardContent className="grid grid-cols-1 gap-3 p-4 md:grid-cols-3">
+          <CardContent
+            className={
+              displayedHallEvents.length >= 4
+                ? 'grid grid-cols-1 gap-3 p-4 md:grid-cols-2 xl:grid-cols-4'
+                : 'grid grid-cols-1 gap-3 p-4 md:grid-cols-3'
+            }
+          >
             {displayedHallEvents.map((ev) => (
               <div
                 key={ev.id}
@@ -565,7 +593,7 @@ export default function RoomGrid({
                     </div>
 
                     {/* Section 3: Amenities Strip */}
-                    <div className="mt-3 flex h-[48px] flex-wrap content-start gap-1.5 border-t pt-2.5 text-[10px] font-medium text-muted-foreground">
+                    <div className="mt-3 flex min-h-[48px] flex-wrap content-start gap-1.5 border-t pt-2.5 text-[10px] font-medium text-muted-foreground">
                       <span className="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5">
                         <Wind className="size-2.5 text-sky-600 dark:text-sky-400" />
                         AC

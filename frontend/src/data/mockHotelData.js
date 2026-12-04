@@ -2,7 +2,7 @@ export const TODAY_ISO = '2026-12-04';
 
 export const HOTEL_INFO = {
   name: 'Hotel Delta Dream',
-  location: 'Indiranagar, Bengaluru',
+  location: 'Patna, Bihar, India',
   propertyCode: 'BLR-DD-042',
   totalRooms: 16,
   totalFloors: 5,
